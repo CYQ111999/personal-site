@@ -1,12 +1,11 @@
 /* 04 生活便签：从点击处向外烧穿，清晰影像为主体，读完即焚、下一张随机、访客上传
- * 零外部依赖：内置纸样 + localStorage 访客便签 + sessionStorage 本次访问已读集合
+ * 零外部依赖：内置纸样 + localStorage 访客便签；已读集合只记在本次页面打开期间
  */
 (function () {
   'use strict';
   var D = window.SITE_DATA;
   var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   var UPLOAD_KEY = 'life_notes_uploads_v1';
-  var SEEN_KEY = 'life_notes_seen_v1';
   var BURN_MS = reduced ? 0 : 2050;
   var CODA_MS = reduced ? 0 : 560;
   var PTS = 180;
@@ -28,17 +27,10 @@
   function load() {
     try { uploads = JSON.parse(localStorage.getItem(UPLOAD_KEY) || '[]'); if (!Array.isArray(uploads)) uploads = []; }
     catch (e) { uploads = []; }
-    try {
-      var s = JSON.parse(sessionStorage.getItem(SEEN_KEY) || '[]');
-      if (Array.isArray(s)) s.forEach(function (id) { seen[id] = true; });
-    } catch (e) {}
   }
   function saveUploads() {
     try { localStorage.setItem(UPLOAD_KEY, JSON.stringify(uploads)); return true; }
     catch (e) { return false; }
-  }
-  function saveSeen() {
-    try { sessionStorage.setItem(SEEN_KEY, JSON.stringify(Object.keys(seen))); } catch (e) {}
   }
   function pool() { return D.notes.concat(uploads); }
   function unseen() { return pool().filter(function (n) { return !seen[n.id]; }); }
@@ -75,7 +67,7 @@
   function showNote(note, fresh) {
     current = note;
     E.stage.classList.remove('is-empty');
-    if (note) { seen[note.id] = true; seed = hashId(note.id); saveSeen(); }
+    if (note) { seen[note.id] = true; seed = hashId(note.id); }
     var all = pool();
     var read = all.filter(function (n) { return !!seen[n.id]; }).length;
     E.read.textContent = '已读 ' + read + ' / ' + all.length;
