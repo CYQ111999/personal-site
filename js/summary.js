@@ -35,11 +35,11 @@
     if (E.visitor) E.visitor.textContent = String(visitorNo);
     if (E.time) E.time.textContent = fmtTime(dwellMs);
     if (E.notes) E.notes.textContent = String(notesCount());
-    if (E.flowerCount) E.flowerCount.textContent = '本机已留下 ' + flowers + ' 朵小花';
+    if (E.flowerCount) E.flowerCount.textContent = flowers + ' 朵小花';
     var left = !seenSession(FLOWER_VISIT_KEY);
     if (E.flowerBtn) {
       E.flowerBtn.disabled = !left;
-      E.flowerBtnText.textContent = left ? '留下一朵小花' : '这趟已留过小花';
+      E.flowerBtnText.textContent = left ? '留下一朵小花' : '已留下小花';
     }
     if (E.likeQ) E.likeQ.textContent = (left ? '喜欢这一趟偶然之鲸吗？' : '谢谢你，把这朵花留在了这里。');
     renderGarden(false);
@@ -178,8 +178,6 @@
     drawBarcode(ctx, rx, 548, 236, 32);
     ctx.fillStyle = '#7A7268'; ctx.font = '11px monospace';
     ctx.fillText('AC-2026-0130 · CYQ111999 · ' + dateStr(), rx, 618);
-    ctx.fillStyle = '#8B8379'; ctx.font = '12px "PingFang SC","Microsoft YaHei",sans-serif';
-    ctx.fillText('所有数据只存在本机浏览器，不上传服务器 · 纯本地生成打卡图', rx, 646);
     return cv.toDataURL('image/png');
   }
   function openCheckin() {

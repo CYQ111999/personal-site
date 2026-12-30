@@ -1,4 +1,4 @@
-/* 04 生活便签：点哪里烧哪里，照片为主体，读完即焚、下一张随机、访客本地上传
+/* 04 生活便签：从点击处向外烧穿，清晰影像为主体，读完即焚、下一张随机、访客上传
  * 零外部依赖：内置纸样 + localStorage 访客便签 + sessionStorage 本次访问已读集合
  */
 (function () {
@@ -7,15 +7,16 @@
   var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   var UPLOAD_KEY = 'life_notes_uploads_v1';
   var SEEN_KEY = 'life_notes_seen_v1';
-  var BURN_MS = reduced ? 0 : 1650;
-  var PTS = 128;
-  var MARGIN = 40;
+  var BURN_MS = reduced ? 0 : 2050;
+  var CODA_MS = reduced ? 0 : 560;
+  var PTS = 180;
+  var MARGIN = 60;
 
   var E = {};
   var ctx = null, dpr = 1, cw = 0, ch = 0;
   var uploads = [], seen = {}, current = null;
   var active = false, burning = false, raf = 0, t0 = 0;
-  var embers = [], seed = 1.7, ignite = { x: 0, y: 0 };
+  var embers = [], smokes = [], ashes = [], seed = 1.7, ignite = { x: 0, y: 0 };
   var toastFn = function (m) { if (window.App && window.App.toast) window.App.toast(m); };
 
   function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
@@ -60,7 +61,7 @@
   }
   function clearFire() {
     if (ctx) ctx.clearRect(0, 0, cw, ch);
-    embers.length = 0;
+    embers.length = 0; smokes.length = 0; ashes.length = 0;
   }
   function setIgniteDot(x, y, show) {
     if (!E.ignite) return;
@@ -73,33 +74,27 @@
 
   function showNote(note, fresh) {
     current = note;
+    E.stage.classList.remove('is-empty');
     if (note) { seen[note.id] = true; seed = hashId(note.id); saveSeen(); }
     var all = pool();
     var read = all.filter(function (n) { return !!seen[n.id]; }).length;
     E.read.textContent = '已读 ' + read + ' / ' + all.length;
-    E.sheet.classList.remove('is-ash', 'is-fresh');
+    E.sheet.hidden = false;
+    E.sheet.classList.remove('is-fresh');
     E.sheet.style.clipPath = '';
-    E.sheet.style.filter = '';
+    if (E.clipPath) E.clipPath.setAttribute('d', '');
     setIgniteDot(null, null, false);
     clearFire();
     if (!note) {
-      E.date.textContent = '';
-      E.title.textContent = '这一叠都读过了';
-      E.body.innerHTML = '<p>火把每一页都带走了。想再翻一叠，就把纸重新码好。</p>';
-      E.photo.hidden = true;
-      E.tag.textContent = '灰烬';
-      E.no.textContent = '';
-      E.sheet.setAttribute('aria-label', '这一叠都读过了，重新叠一叠后再看');
-      E.reset.hidden = false;
-      E.hint.textContent = '本次访问已无未读便签 · 重新叠纸后仍是随机顺序';
-      E.sheet.classList.add('is-ash');
+      E.sheet.style.visibility = 'hidden';
+      E.stage.classList.add('is-empty');
+      E.sheet.setAttribute('aria-label', '生活便签');
       return;
     }
-    E.sheet.setAttribute('aria-label', '点击纸张任意位置点燃便签「' + (note.title || '无题') + '」，随机看下一张');
-    E.reset.hidden = true;
-    E.hint.textContent = '点纸上的任意位置起火 · 读过的不会再出现 · 下一张随机 · 便签只存在本机浏览器';
-    E.date.textContent = note.date || '随手记';
-    E.title.textContent = note.title || '无题';
+    E.sheet.style.visibility = '';
+    E.sheet.setAttribute('aria-label', '便签「' + (note.title || '无题') + '」');
+    E.date.textContent = note.date || '';
+    E.title.textContent = note.title || '';
     E.body.innerHTML = '';
     String(note.body || '').split(/\n+/).forEach(function (line) {
       if (!line.trim()) return;
@@ -109,12 +104,12 @@
     });
     if (note.image) {
       E.img.src = note.image;
-      E.img.alt = note.title || '便签配图';
+      E.img.alt = note.title || '';
       E.photo.classList.toggle('is-portrait', !!note.portrait);
       E.photo.hidden = false;
     } else E.photo.hidden = true;
-    E.tag.textContent = note.tag || (note.uploaded ? '访客便签' : '生活便签');
-    E.no.textContent = note.code || '';
+    E.tag.textContent = note.tag || '';
+    E.no.textContent = '';
     if (fresh && !reduced) { void E.sheet.offsetWidth; E.sheet.classList.add('is-fresh'); }
   }
   function pickAndShow(fresh) {
@@ -122,137 +117,188 @@
     showNote(list.length ? pickRandom(list) : null, fresh);
   }
 
-  /* ---------- 以点击点为圆心的不规则燃烧前沿 ---------- */
+  /* ---------- 从点击点向外扩张的不规则烧穿前沿（星形简单多边形，不自交） ---------- */
   function contourAt(p, t) {
-    var rect = E.sheet.getBoundingClientRect();
-    var w = Math.max(1, rect.width), h = Math.max(1, rect.height);
+    var w = Math.max(1, E.sheet.offsetWidth), h = Math.max(1, E.sheet.offsetHeight);
     var ox = clamp(ignite.x, 0, w), oy = clamp(ignite.y, 0, h);
+    var grow = p * (1 + 0.48 * p);
     var pts = new Array(PTS);
     for (var i = 0; i < PTS; i++) {
       var a = i / PTS * Math.PI * 2;
       var ca = Math.cos(a), sa = Math.sin(a);
       var tx = ca > 1e-4 ? (w - ox) / ca : (ca < -1e-4 ? -ox / ca : 1e9);
       var ty = sa > 1e-4 ? (h - oy) / sa : (sa < -1e-4 ? -oy / sa : 1e9);
-      var edge = Math.min(tx, ty);
-      if (edge < 0) edge = 0;
-      var R = edge + 14;
-      var f = 0.94 + 0.075 * Math.sin(5 * a + seed) + 0.055 * Math.sin(11 * a - seed * 1.4 + t * 2.8)
-        + 0.03 * Math.sin(19 * a + t * 6.2);
-      var r = R * Math.min(1.14, p * 1.32 * clamp(f, 0.82, 1.08));
-      pts[i] = { x: ox + ca * r, y: oy + sa * r, a: a, r: r, edge: R };
+      var edge = Math.max(0, Math.min(tx, ty));
+      var f = 0.90 + 0.065 * Math.sin(5 * a + seed) + 0.05 * Math.sin(11 * a - seed * 1.3 + t * 3.0)
+        + 0.032 * Math.sin(23 * a + t * 7.2) + 0.018 * Math.sin(37 * a - t * 10.5);
+      // 严格留 1px 内缩，避免洞轮廓与外框共线导致 evenodd 填充退化
+      var r = Math.max(0, Math.min(edge - 1, (7 + edge * grow) * clamp(f, 0.80, 1.12)));
+      pts[i] = { x: ox + ca * r, y: oy + sa * r, a: a, ca: ca, sa: sa, r: r, edge: edge };
     }
     return { pts: pts, w: w, h: h, ox: ox, oy: oy };
+  }
+  function offsetPath(pts, dist) {
+    ctx.beginPath();
+    for (var i = 0; i < PTS; i++) {
+      var q = pts[i];
+      var x = q.x + q.ca * dist, y = q.y + q.sa * dist;
+      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    }
+    ctx.closePath();
+  }
+  function flameAt(x, y, nx, ny, len, wid, t, phase, alpha) {
+    var sway = Math.sin(t * 12 + phase) * 7;
+    var tx = -ny, ty = nx;
+    var ex = x + nx * 6 + sway, ey = y - len;
+    var g = ctx.createLinearGradient(x, y, ex, ey);
+    g.addColorStop(0, 'rgba(255,224,140,' + (0.92 * alpha).toFixed(3) + ')');
+    g.addColorStop(0.28, 'rgba(255,142,42,' + (0.78 * alpha).toFixed(3) + ')');
+    g.addColorStop(0.72, 'rgba(205,62,20,' + (0.42 * alpha).toFixed(3) + ')');
+    g.addColorStop(1, 'rgba(140,35,12,0)');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.moveTo(x - tx * wid, y - ty * wid);
+    ctx.quadraticCurveTo(x - tx * wid * 0.5 + sway * 0.3, y - len * 0.48, ex, ey);
+    ctx.quadraticCurveTo(x + tx * wid * 0.5 + sway * 0.3, y - len * 0.48, x + tx * wid, y + ty * wid);
+    ctx.closePath();
+    ctx.fill();
+  }
+  function spawnParticles(pts, intensity) {
+    for (var k = 0; k < 3; k++) {
+      var q = pts[Math.floor(Math.random() * PTS)];
+      embers.push({
+        x: q.x + q.ca * 3, y: q.y + q.sa * 3,
+        vx: (Math.random() - 0.42) * 44 + q.ca * 12,
+        vy: -42 - Math.random() * 96,
+        life: 0.55 + Math.random() * 0.9, age: 0, r: 0.8 + Math.random() * 1.8
+      });
+    }
+    if (embers.length > 140) embers.splice(0, embers.length - 140);
+    if (Math.random() < 0.75) {
+      var qa = pts[Math.floor(Math.random() * PTS)];
+      ashes.push({
+        x: qa.x + qa.ca * 5, y: qa.y + qa.sa * 5,
+        vx: (Math.random() - 0.5) * 52, vy: -20 - Math.random() * 55,
+        life: 0.9 + Math.random() * 1.2, age: 0,
+        w: 2 + Math.random() * 5, h: 1 + Math.random() * 3,
+        rot: Math.random() * 6.28, spin: (Math.random() - 0.5) * 7
+      });
+      if (ashes.length > 80) ashes.splice(0, ashes.length - 80);
+    }
+    if (Math.random() < 0.30) {
+      var q2 = pts[Math.floor(Math.random() * PTS)];
+      smokes.push({ x: q2.x + q2.ca * 8, y: q2.y + q2.sa * 8 - 10,
+        vx: (Math.random() - 0.5) * 18, vy: -26 - Math.random() * 24,
+        life: 1.2 + Math.random() * 0.9, age: 0, r: 14 + Math.random() * 20 });
+      if (smokes.length > 26) smokes.splice(0, smokes.length - 26);
+    }
+  }
+  function paintParticles(dt) {
+    for (var i = smokes.length - 1; i >= 0; i--) {
+      var sm = smokes[i];
+      sm.age += dt;
+      if (sm.age >= sm.life) { smokes.splice(i, 1); continue; }
+      sm.x += sm.vx * dt; sm.y += sm.vy * dt;
+      var a = (1 - sm.age / sm.life) * 0.13;
+      var r = sm.r * (1 + sm.age * 0.9);
+      var g = ctx.createRadialGradient(sm.x, sm.y, 0, sm.x, sm.y, r);
+      g.addColorStop(0, 'rgba(92,84,76,' + a.toFixed(3) + ')');
+      g.addColorStop(1, 'rgba(92,84,76,0)');
+      ctx.fillStyle = g;
+      ctx.beginPath(); ctx.arc(sm.x, sm.y, r, 0, 6.283); ctx.fill();
+    }
+    for (var m = embers.length - 1; m >= 0; m--) {
+      var em = embers[m];
+      em.age += dt;
+      if (em.age >= em.life) { embers.splice(m, 1); continue; }
+      em.x += em.vx * dt; em.y += em.vy * dt;
+      em.vx *= 0.985; em.vy *= 0.992;
+      var ea = 1 - em.age / em.life;
+      ctx.fillStyle = 'rgba(255,' + Math.round(120 + 110 * ea) + ',52,' + (ea * 0.92).toFixed(3) + ')';
+      ctx.beginPath(); ctx.arc(em.x, em.y, em.r * (0.4 + ea * 0.6), 0, 6.283); ctx.fill();
+    }
+    for (var a2 = ashes.length - 1; a2 >= 0; a2--) {
+      var ash = ashes[a2];
+      ash.age += dt;
+      if (ash.age >= ash.life) { ashes.splice(a2, 1); continue; }
+      ash.vy += 74 * dt;
+      ash.x += (ash.vx + Math.sin(ash.age * 6 + ash.rot) * 16) * dt;
+      ash.y += ash.vy * dt;
+      ash.rot += ash.spin * dt;
+      var aa = (1 - ash.age / ash.life) * 0.62;
+      ctx.save();
+      ctx.translate(ash.x, ash.y); ctx.rotate(ash.rot);
+      ctx.scale(1, Math.max(0.25, Math.abs(Math.cos(ash.age * 8 + ash.rot))));
+      ctx.fillStyle = 'rgba(46,40,36,' + aa.toFixed(3) + ')';
+      ctx.fillRect(-ash.w / 2, -ash.h / 2, ash.w, ash.h);
+      ctx.restore();
+    }
   }
   function drawFrame(now) {
     raf = 0;
     if (!burning) return;
-    var p = clamp((now - t0) / BURN_MS, 0, 1);
-    var t = (now - t0) / 1000;
-    var C = contourAt(p, t), pts = C.pts, w = C.w, h = C.h;
-    var clip = [];
-    for (var i = 0; i < PTS; i++) {
-      clip.push((pts[i].x / w * 100).toFixed(2) + '% ' + (pts[i].y / h * 100).toFixed(2) + '%');
-    }
-    E.sheet.style.clipPath = 'polygon(' + clip.join(',') + ')';
-    E.sheet.style.filter = 'sepia(' + (p * 0.38).toFixed(2) + ') brightness(' + (1 - p * 0.26).toFixed(2) + ')';
-
+    var elapsed = now - t0;
+    var p = clamp(elapsed / BURN_MS, 0, 1);
+    var t = elapsed / 1000;
+    var dt = 0.016;
     ctx.clearRect(0, 0, cw, ch);
     ctx.save();
     ctx.translate(MARGIN, MARGIN);
-    ctx.beginPath();
-    for (var k = 0; k < PTS; k++) { if (k === 0) ctx.moveTo(pts[k].x, pts[k].y); else ctx.lineTo(pts[k].x, pts[k].y); }
-    ctx.closePath();
-    ctx.lineJoin = 'round';
-    ctx.strokeStyle = 'rgba(36,18,12,' + (0.74 * Math.sin(Math.PI * clamp(p * 1.1, 0, 1))).toFixed(3) + ')';
-    ctx.lineWidth = 10;
-    ctx.stroke();
-    ctx.shadowColor = 'rgba(255,116,36,.85)';
-    ctx.shadowBlur = 15;
-    ctx.strokeStyle = 'rgba(255,142,46,' + (0.94 * (1 - p * 0.34)).toFixed(3) + ')';
-    ctx.lineWidth = 3;
-    ctx.stroke();
-    ctx.shadowBlur = 0;
 
-    var intensity = Math.sin(Math.PI * clamp(p * 1.04, 0, 1));
-    if (intensity > 0.04) {
+    if (p < 0.965) {
+      var C = contourAt(p, t), pts = C.pts;
+      var d = 'M0 0H' + C.w + 'V' + C.h + 'H0Z';
+      for (var i = 0; i < PTS; i++) d += (i ? 'L' : 'M') + pts[i].x.toFixed(1) + ' ' + pts[i].y.toFixed(1);
+      E.clipPath.setAttribute('d', d + 'Z');
+
+      var intensity = clamp(Math.sin(Math.PI * clamp(p * 1.06, 0, 1)), 0.12, 1);
+      ctx.lineJoin = 'round';
+      // 由外向内：热熏黄褐 → 焦褐 → 炭黑 → 炽热火口
+      offsetPath(pts, 11); ctx.lineWidth = 28;
+      ctx.strokeStyle = 'rgba(142,72,26,' + (0.18 * intensity).toFixed(3) + ')'; ctx.stroke();
+      offsetPath(pts, 5); ctx.lineWidth = 14;
+      ctx.strokeStyle = 'rgba(86,38,16,' + (0.46 * intensity).toFixed(3) + ')'; ctx.stroke();
+      offsetPath(pts, 1); ctx.lineWidth = 7;
+      ctx.strokeStyle = 'rgba(26,12,9,' + (0.86 * intensity).toFixed(3) + ')'; ctx.stroke();
+      ctx.shadowColor = 'rgba(255,104,26,.9)'; ctx.shadowBlur = 18;
+      offsetPath(pts, -1); ctx.lineWidth = 3.2;
+      ctx.strokeStyle = 'rgba(255,148,44,' + (0.92 * intensity).toFixed(3) + ')'; ctx.stroke();
+      ctx.shadowBlur = 0;
+
+      // 向上摇曳的火舌：高低参差、疏密不均，带暖橙光晕
       ctx.globalCompositeOperation = 'lighter';
+      ctx.shadowColor = 'rgba(255,108,28,.48)'; ctx.shadowBlur = 20;
       for (var j = 0; j < PTS; j += 2) {
+        if (Math.sin(j * 3.7 + seed) < -0.35) continue;
         var q = pts[j];
-        if (q.r > q.edge + 10) continue;
-        var flick = 0.6 + 0.4 * Math.sin(t * 19 + j * 1.7 + seed);
-        var len = (12 + 25 * flick) * intensity;
-        var nx = Math.cos(q.a), ny = Math.sin(q.a);
-        var tx = -ny, ty = nx;
-        var wid = 5 + 4 * flick;
-        var x0 = q.x, y0 = q.y;
-        var x1 = x0 + nx * len + tx * Math.sin(j * 2.3 + t * 11) * 6;
-        var y1 = y0 + ny * len + ty * Math.sin(j * 2.3 + t * 11) * 6;
-        var g = ctx.createLinearGradient(x0, y0, x1, y1);
-        g.addColorStop(0, 'rgba(255,152,56,' + (0.64 * intensity).toFixed(3) + ')');
-        g.addColorStop(0.42, 'rgba(186,92,255,' + (0.44 * intensity).toFixed(3) + ')');
-        g.addColorStop(1, 'rgba(124,76,240,0)');
-        ctx.fillStyle = g;
-        ctx.beginPath();
-        ctx.moveTo(x0 - tx * wid * 1.9, y0 - ty * wid * 1.9);
-        ctx.quadraticCurveTo((x0 + x1) / 2 - tx * wid * 0.8, (y0 + y1) / 2 - ty * wid * 0.8, x1, y1);
-        ctx.quadraticCurveTo((x0 + x1) / 2 + tx * wid * 0.8, (y0 + y1) / 2 + ty * wid * 0.8, x0 + tx * wid * 1.9, y0 + ty * wid * 1.9);
-        ctx.closePath();
-        ctx.fill();
-        var g2 = ctx.createLinearGradient(x0, y0, x0 + (x1 - x0) * 0.86, y0 + (y1 - y0) * 0.86);
-        g2.addColorStop(0, 'rgba(255,180,80,' + (0.74 * intensity).toFixed(3) + ')');
-        g2.addColorStop(0.5, 'rgba(168,96,255,' + (0.36 * intensity).toFixed(3) + ')');
-        g2.addColorStop(1, 'rgba(124,76,240,0)');
-        ctx.fillStyle = g2;
-        ctx.beginPath();
-        ctx.moveTo(x0 - tx * wid * 0.7, y0 - ty * wid * 0.7);
-        ctx.quadraticCurveTo((x0 + x1) / 2 - tx * wid * 0.25, (y0 + y1) / 2 - ty * wid * 0.25, x0 + (x1 - x0) * 0.86, y0 + (y1 - y0) * 0.86);
-        ctx.quadraticCurveTo((x0 + x1) / 2 + tx * wid * 0.25, (y0 + y1) / 2 + ty * wid * 0.25, x0 + tx * wid * 0.7, y0 + ty * wid * 0.7);
-        ctx.closePath();
-        ctx.fill();
+        var flick = 0.45 + 0.55 * Math.abs(Math.sin(t * 13 + j * 1.9 + seed));
+        var vary = 0.55 + 0.75 * Math.abs(Math.sin(j * 2.3 + t * 6 + seed));
+        flameAt(q.x, q.y, q.ca, q.sa, (26 + 40 * flick) * vary * intensity, 7 + 5 * flick, t, j * 1.3, 0.56 * intensity);
+        flameAt(q.x, q.y, q.ca, q.sa, (12 + 22 * flick) * vary * intensity, 4 + 2.5 * flick, t + 0.12, j * 2.1, 0.72 * intensity);
       }
+      ctx.shadowBlur = 0;
       ctx.globalCompositeOperation = 'source-over';
-      for (var s = 0; s < 4; s++) {
-        var idx = Math.floor(Math.random() * PTS), e = pts[idx];
-        if (e.r > e.edge + 10) continue;
-        embers.push({
-          x: e.x, y: e.y, vx: (Math.random() - 0.35) * 46, vy: -30 - Math.random() * 85,
-          life: 0.55 + Math.random() * 0.75, age: 0, r: 0.9 + Math.random() * 2.0,
-          ash: Math.random() < 0.32
-        });
+      spawnParticles(pts, intensity);
+    } else {
+      E.sheet.style.clipPath = 'polygon(0% 0%,0% 0%,0% 0%,0% 0%)';
+      if (elapsed >= BURN_MS + CODA_MS) {
+        burning = false;
+        E.sheet.style.clipPath = '';
+        clearFire();
+        ctx.restore();
+        pickAndShow(true);
+        return;
       }
     }
-    for (var m = embers.length - 1; m >= 0; m--) {
-      var em = embers[m];
-      em.age += 0.016;
-      if (em.age >= em.life) { embers.splice(m, 1); continue; }
-      em.x += em.vx * 0.016; em.y += em.vy * 0.016;
-      em.vx *= 0.985; em.vy *= 0.992;
-      var a = 1 - em.age / em.life;
-      ctx.fillStyle = em.ash ? 'rgba(58,52,48,' + (a * 0.42).toFixed(3) + ')'
-        : 'rgba(255,' + Math.round(110 + 90 * a) + ',60,' + (a * 0.9).toFixed(3) + ')';
-      ctx.beginPath();
-      ctx.arc(em.x, em.y, em.r * (0.5 + a * 0.5), 0, Math.PI * 2);
-      ctx.fill();
-    }
+    paintParticles(dt);
     ctx.restore();
-
-    if (p >= 1) {
-      burning = false;
-      E.sheet.classList.remove('is-burning');
-      E.sheet.style.clipPath = '';
-      E.sheet.style.filter = '';
-      clearFire();
-      pickAndShow(true);
-      return;
-    }
     raf = requestAnimationFrame(drawFrame);
   }
   function cancelBurn() {
     burning = false;
     if (raf) { cancelAnimationFrame(raf); raf = 0; }
-    E.sheet.classList.remove('is-burning');
     E.sheet.style.clipPath = '';
-    E.sheet.style.filter = '';
+    if (E.clipPath) E.clipPath.setAttribute('d', '');
     setIgniteDot(null, null, false);
     clearFire();
   }
@@ -269,13 +315,13 @@
     }
     setIgniteDot(null, null, false);
     burning = true;
-    E.sheet.classList.add('is-burning');
+    E.sheet.style.clipPath = 'url(#burnClip)';
     t0 = performance.now();
     sizeCanvas();
     raf = requestAnimationFrame(drawFrame);
   }
 
-  /* ---------- 访客上传：图片压缩后保存在 localStorage ---------- */
+  /* ---------- 访客上传 ---------- */
   function openModal() {
     E.modal.hidden = false;
     E.error.hidden = true;
@@ -320,13 +366,12 @@
       var date = d.getFullYear() + '.' + ('0' + (d.getMonth() + 1)).slice(-2) + '.' + ('0' + d.getDate()).slice(-2);
       var note = {
         id: 'u-' + Date.now() + '-' + Math.floor(Math.random() * 9999),
-        title: title, date: '访客便签 · ' + date, tag: '访客',
-        body: [body], image: dataUrl || '', uploaded: true, code: 'LOCAL / 本机'
+        title: title, date: date, tag: '访客',
+        body: [body], image: dataUrl || '', uploaded: true
       };
       uploads.push(note);
-      if (!saveUploads()) { uploads.pop(); E.error.textContent = '本机存储空间不足，换张更小的图片试试'; E.error.hidden = false; return; }
+      if (!saveUploads()) { uploads.pop(); E.error.textContent = '存储空间不足，换张更小的图片试试'; E.error.hidden = false; return; }
       closeModal();
-      toastFn('便签已夹进纸叠');
       burn();
     };
     if (file) compressImage(file, finish, function (msg) { E.error.textContent = msg; E.error.hidden = false; });
@@ -335,10 +380,12 @@
 
   function init() {
     E = {
+      stage: document.getElementById('notesStage'),
       read: document.getElementById('notesRead'),
       wrap: document.getElementById('noteSheetWrap'),
       sheet: document.getElementById('noteSheet'),
       fire: document.getElementById('noteFire'),
+      clipPath: document.getElementById('burnClipPath'),
       ignite: document.getElementById('noteIgnite'),
       date: document.getElementById('noteDate'),
       title: document.getElementById('noteTitle'),
@@ -348,8 +395,6 @@
       tag: document.getElementById('noteTag'),
       no: document.getElementById('noteNo'),
       add: document.getElementById('noteAdd'),
-      reset: document.getElementById('noteReset'),
-      hint: document.getElementById('notesHint'),
       modal: document.getElementById('noteModal'),
       form: document.getElementById('noteForm'),
       inputTitle: document.getElementById('noteInputTitle'),
@@ -361,22 +406,17 @@
     };
     if (!E.sheet) return;
     load();
-    E.sheet.addEventListener('click', function (e) {
-      if (!E.sheet.classList.contains('is-ash')) burn(e);
-    });
+    E.sheet.addEventListener('click', function (e) { burn(e); });
     E.sheet.addEventListener('pointermove', function (e) {
-      if (burning || E.sheet.classList.contains('is-ash')) { setIgniteDot(null, null, false); return; }
+      if (burning || E.sheet.style.visibility === 'hidden') { setIgniteDot(null, null, false); return; }
       var r = E.sheet.getBoundingClientRect();
       setIgniteDot(e.clientX - r.left, e.clientY - r.top, true);
     }, { passive: true });
     E.sheet.addEventListener('pointerleave', function () { setIgniteDot(null, null, false); });
     E.sheet.addEventListener('keydown', function (e) {
-      if ((e.key === 'Enter' || e.key === ' ') && !E.sheet.classList.contains('is-ash')) {
-        e.preventDefault(); burn();
-      }
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); burn(); }
     });
     E.add.addEventListener('click', openModal);
-    E.reset.addEventListener('click', function () { seen = {}; saveSeen(); pickAndShow(true); });
     E.inputBody.addEventListener('input', function () { E.charCount.textContent = E.inputBody.value.length + ' / 240'; });
     E.inputFile.addEventListener('change', function () {
       var f = E.inputFile.files && E.inputFile.files[0];
@@ -402,7 +442,8 @@
       return { active: active, burning: burning, currentId: current ? current.id : null,
         ignite: { x: Math.round(ignite.x), y: Math.round(ignite.y) },
         total: all.length, readCount: all.filter(function (n) { return !!seen[n.id]; }).length,
-        unseenCount: unseen().length, uploads: uploads.length, seenIds: Object.keys(seen) };
+        unseenCount: unseen().length, uploads: uploads.length, seenIds: Object.keys(seen),
+        empty: E.stage ? E.stage.classList.contains('is-empty') : false };
     },
     pool: pool
   };

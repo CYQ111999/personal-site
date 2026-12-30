@@ -89,11 +89,7 @@
       <p class="chapter-sub">A Whale by Chance</p>
       <button class="plus-btn" type="button" data-detail="hero" aria-label="展开第一章叙事">+</button>
     </div>
-    <div class="chapter-scroll" data-in="0.36,0.56">
-      <span>点击下方胶片选场景</span>
-    </div>
     <div class="chapter-meta" data-in="0.24,0.42" data-out="0.80,1.00">
-      <span class="chapter-hint">划过鸟群</span>
       <span class="chapter-counter"><b>01</b> <i class="rail"></i> 05</span>
     </div>
   </div>
@@ -117,7 +113,6 @@
       <div class="film-gate" aria-hidden="true"></div>
     </div>
     <aside class="film-detail" id="filmDetail" aria-live="polite" data-in="0.26,0.48"></aside>
-    <p class="film-hint" data-in="0.40,0.58">滚轮 / 左右键 / 轻点邻帧 · 一帧一帧慢慢看</p>
   </div>
   <div class="chapter-bottom">
     <div class="chapter-title-block" data-in="0.06,0.26" data-out="0.82,1.00">
@@ -158,7 +153,6 @@
       <p class="chronicle-detail" id="chronicleDetail"></p>
     </div>
   </div>
-  <p class="chronicle-note" data-in="0.36,0.56">上下滚动或按 ↑↓ · 一件一件慢慢浮出石膏</p>
   <div class="chapter-bottom">
     <div class="chapter-title-block" data-in="0.06,0.28">
       <h2 class="chapter-title">馆藏编年</h2>
@@ -180,8 +174,13 @@
   <div class="notes-stage" id="notesStage">
     <div class="notes-topline" data-in="0.00,0.18">
       <span class="notes-eyebrow">LIFE NOTES · 生活便签</span>
-      <span class="notes-read" id="notesRead" aria-live="polite">已读 0 / 5</span>
+      <span class="notes-read" id="notesRead" aria-live="polite">已读 0 / 4</span>
     </div>
+    <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+      <clipPath id="burnClip" clipPathUnits="userSpaceOnUse">
+        <path id="burnClipPath" clip-rule="evenodd" d=""></path>
+      </clipPath>
+    </svg>
     <div class="note-sheet-wrap" id="noteSheetWrap">
       <article class="note-sheet" id="noteSheet" role="button" tabindex="0" aria-label="点击纸张任意位置点燃这一页，随机看下一张" aria-live="polite">
         <div class="note-tape" aria-hidden="true"></div>
@@ -198,22 +197,13 @@
     </div>
     <div class="notes-actions" data-in="0.22,0.42">
       <button class="note-add-btn" id="noteAdd" type="button">留一张便签 +</button>
-      <button class="note-reset-btn" id="noteReset" type="button" hidden>重新叠一叠</button>
     </div>
-    <p class="notes-hint" id="notesHint">点纸上的任意位置起火 · 读过的不会再出现 · 下一张随机 · 便签只存在本机浏览器</p>
   </div>
   <div class="chapter-bottom">
     <div class="chapter-title-block" data-in="0.06,0.26">
       <h2 class="chapter-title" id="ch4-title">生活便签</h2>
       <p class="chapter-sub">Notes in Ash</p>
-      <button class="plus-btn" type="button" data-detail="notes" aria-label="展开第四章说明">+</button>
     </div>
-  </div>
-  <div class="detail-panel detail-notes" id="detail-notes" hidden>
-    <button class="detail-close" type="button" aria-label="关闭">×</button>
-    <p class="detail-eyebrow">04 / 生活便签</p>
-    <h3>点哪里，火就从哪里来</h3>
-    <p>点纸上的任意一点，焦边与紫橙火舌从那一处向四周漫开，把照片和字一起带走；读过的这一页在本次访问里不会再出现，也没有回头键。你也可以上传一张图片、写下一段话，夹进这叠纸里；内容只保存在本机浏览器。</p>
   </div>
 </section>
 
@@ -235,7 +225,6 @@
       <div class="summary-stat" data-in="0.28,0.46"><span class="ss-label">已经逗留</span><b class="ss-num" id="sumTime">00:00</b></div>
       <div class="summary-stat" data-in="0.38,0.56"><span class="ss-label">留下便签</span><b class="ss-num" id="sumNotes">0</b><span class="ss-unit">张</span></div>
     </div>
-    <p class="summary-footnote" data-in="0.44,0.62">没有后端、不必登录；访客序号与小花只记在这台设备的浏览器里。</p>
     <div class="summary-like" data-in="0.52,0.72">
       <p class="like-q" id="likeQuestion">喜欢这一趟偶然之鲸吗？</p>
       <div class="flower-garden" id="flowerGarden" aria-label="小花花园"></div>
@@ -255,7 +244,7 @@
         </svg>
         <span id="flowerBtnText">留下一朵小花</span>
       </button>
-      <p class="flower-count" id="flowerCount" aria-live="polite">本机已留下 0 朵小花</p>
+      <p class="flower-count" id="flowerCount" aria-live="polite">0 朵小花</p>
     </div>
     <div class="summary-actions" data-in="0.64,0.84">
       <button class="about-btn about-btn-checkin" id="checkinBtn" type="button">生成图片打卡 ↗</button>
@@ -265,15 +254,8 @@
     <div class="chapter-title-block" data-in="0.10,0.30">
       <h2 class="chapter-title">网页总结</h2>
       <p class="chapter-sub">After the Credits</p>
-      <button class="plus-btn" type="button" data-detail="summary" aria-label="展开第五章说明">+</button>
     </div>
-    <div class="chapter-meta"><span class="chapter-hint">片尾</span><span class="chapter-counter"><b>05</b> <i class="rail"></i> 05</span></div>
-  </div>
-  <div class="detail-panel detail-summary" id="detail-summary" hidden>
-    <button class="detail-close" type="button" aria-label="关闭">×</button>
-    <p class="detail-eyebrow">05 / 网页总结</p>
-    <h3>把这一次到访压成一张卡片</h3>
-    <p>你是本机第几位客人、停留了多久、夹进几张便签，都可以留一朵小花，再生成一张纯本地的打卡图片带走。所有数据只保存在当前浏览器，不上传。</p>
+    <div class="chapter-meta"><span class="chapter-counter"><b>05</b> <i class="rail"></i> 05</span></div>
   </div>
 </section>
 </div><!-- /worldTrack -->
@@ -289,7 +271,6 @@
     </div>
     <canvas id="checkinPreview" width="1200" height="680" aria-label="观展打卡图片预览"></canvas>
     <div class="ticket-actions">
-      <span class="ticket-note">纯本地 Canvas 生成，不上传服务器</span>
       <button class="ticket-save" id="checkinSave" type="button">保存打卡图</button>
     </div>
   </div>
@@ -314,7 +295,6 @@
       <h2 id="noteModalTitle">留一张便签</h2>
       <button class="modal-close" type="button" data-close="note" aria-label="关闭">×</button>
     </div>
-    <p class="note-modal-sub">选一张图、写一段话，夹进这叠纸里。便签只保存在当前浏览器，不会上传服务器。</p>
     <form id="noteForm">
       <label class="note-field">
         <span>标题（可留空）</span>
@@ -325,7 +305,7 @@
         <textarea id="noteInputBody" maxlength="240" rows="4" required placeholder="今天随手记下的、乱七八糟的、还没整理好的……"></textarea>
       </label>
       <label class="note-field note-file-field">
-        <span>配图（可选，自动压缩后存本机）</span>
+        <span>配图（可选）</span>
         <input id="noteInputFile" type="file" accept="image/*">
         <span class="note-file-hint" id="noteFileHint">未选择图片</span>
       </label>
@@ -376,11 +356,11 @@
   </ul>
   <p>合计 28 stars（2026-12-30 GitHub API 复核），5 followers；向 4 个上游项目提交 7 个 PR，3 个已合并。</p>
   <h2>03 馆藏编年</h2>
-  <p>2025 西邮第七届 ACM 新生赛金奖；2025.09 入学西安邮电大学软件工程本科，2025-2026 学年校级三等奖学金与数模校赛三等奖；2025 go- TCP 聊天室；2026.04 蓝桥杯省级一等奖；2026.09 数学建模省级二等奖；2026 CSDN 累计阅读量 5 万+、西安市作者周榜 TOP10；2026.10—2026.11 IM-Server 三层架构与 k6 13,688 RPS / P99 7ms；2026.12.30 10 个原创项目合计 28 stars；7 个上游 PR 中 3 个已合并。每页一件，图文一一对应，影像为随光移动的石膏浮雕。</p>
+  <p>2025 西邮第七届 ACM 新生赛金奖；2025.09 入学西安邮电大学软件工程本科，2025-2026 学年校级三等奖学金与数模校赛三等奖；2025 go- TCP 聊天室；2026.04 蓝桥杯省级一等奖；2026.09 数学建模省级二等奖；2026 CSDN 累计阅读量 5 万+、西安市作者周榜 TOP10；2026.10—2026.11 IM-Server 三层架构与 k6 13,688 RPS / P99 7ms；2026.12.30 10 个原创项目合计 28 stars；7 个上游 PR 中 3 个已合并。</p>
   <h2>04 生活便签</h2>
-  <p>每次进入随机抽一张未读便签；点纸上任意位置起火，焦边、火舌与余烬从该点向四周漫开，照片与文字一起消失，读过的本次不再出现，也没有返回。访客可以上传一张图片并写下一段话，内容只保存在本机浏览器。</p>
+  <p>qq音乐年度报告、皇室第一把平局、团建！、心脏撒撒给油。</p>
   <h2>05 网页总结</h2>
-  <p>显示本机访客序号、浏览时长、留下便签数；喜欢可以留下一朵小花，并生成纯本地的观展打卡图片。所有数据只保存在当前浏览器，不上传服务器。</p>
+  <p>你是第几位客人、浏览时长、留下便签数、喜欢可以留下一朵小花，并生成观展打卡图片。</p>
 </div>
 
 <script src="data.js"></script>

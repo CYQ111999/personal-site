@@ -28,7 +28,7 @@ window.SITE_DATA = {
     { num: '04', zh: '生活便签', en: 'Notes in Ash', id: 'ch-4' },
     { num: '05', zh: '网页总结', en: 'After the Credits', id: 'ch-5' }
   ],
-  // 生活便签 / 记忆快照：初始 4 张记忆图 + 1 张纯文字，访客可在本地继续夹入
+  // 生活便签 / 记忆快照：4 张记忆图，访客可继续夹入
   notes: [
     { id: 'snap-1', title: 'qq音乐年度报告', date: '记忆快照 · 01', tag: '2026 听歌',
       body: ['INTJ-建筑师，年度歌曲 theDOGS，年度歌手泽野弘之。', '14676 分钟、1079 首，活跃时间总是周五深夜。'],
@@ -41,10 +41,7 @@ window.SITE_DATA = {
       image: 'assets/notes/team_building.jpg' },
     { id: 'snap-4', title: '心脏撒撒给油', date: '记忆快照 · 04', tag: '联动',
       body: ['王者荣耀 × 进击的巨人：SPREAD YOUR WINGS OF FREEDOM IN THE GORGE!', '利威尔、米卡萨、艾伦都在这一张里。'],
-      image: 'assets/notes/heart_oil.jpg', portrait: true },
-    { id: 'snap-5', title: '留一点杂乱给自己', date: '记忆快照 · 05', tag: '邀请',
-      body: ['点一下这张纸就能把它烧掉，下一张从没读过的里面随机出现。', '也可以点「留一张便签」，挑一张图、写一段话，夹进这叠纸里；便签只存在本机浏览器。'],
-      image: '' }
+      image: 'assets/notes/heart_oil.jpg', portrait: true }
   ],
   // 馆藏编年：一页一件，图文一一对应；奖状与实拍来自用户原图，校门为校赛证书裁切
   chronicle: [
