@@ -14,7 +14,7 @@
   var E = {};
   var ctx = null, dpr = 1, cw = 0, ch = 0;
   var uploads = [], seen = {}, current = null;
-  var active = false, burning = false, raf = 0, t0 = 0;
+  var active = false, burning = false, raf = 0, t0 = 0, resetTimer = 0;
   var embers = [], smokes = [], ashes = [], seed = 1.7, ignite = { x: 0, y: 0 };
   var toastFn = function (m) { if (window.App && window.App.toast) window.App.toast(m); };
 
@@ -81,8 +81,19 @@
       E.sheet.style.visibility = 'hidden';
       E.stage.classList.add('is-empty');
       E.sheet.setAttribute('aria-label', '生活便签');
+      if (active) {
+        clearTimeout(resetTimer);
+        resetTimer = setTimeout(function () {
+          resetTimer = 0;
+          if (!active) return;
+          seen = {};
+          pickAndShow(true);
+        }, 1600);
+      }
       return;
     }
+    clearTimeout(resetTimer);
+    resetTimer = 0;
     E.sheet.style.visibility = '';
     E.sheet.setAttribute('aria-label', '便签「' + (note.title || '无题') + '」');
     E.date.textContent = note.date || '';
@@ -422,9 +433,10 @@
     active = true;
     cancelBurn();
     sizeCanvas();
+    if (!unseen().length) seen = {};
     pickAndShow(false);
   }
-  function leave() { active = false; cancelBurn(); }
+  function leave() { active = false; clearTimeout(resetTimer); resetTimer = 0; cancelBurn(); }
 
   window.Notes = {
     init: init, enter: enter, leave: leave, burn: burn,
