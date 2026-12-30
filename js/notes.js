@@ -1,5 +1,5 @@
 /* 04 生活便签：从点击处向外烧穿，清晰影像为主体，读完即焚、下一张随机、访客上传
- * 零外部依赖：内置纸样 + localStorage 访客便签；已读集合只记在本次页面打开期间
+ * 服务端共享便签（Store）优先；无后端时降级为本机 localStorage；已读集合只记在本次页面打开期间
  */
 (function () {
   'use strict';
@@ -25,12 +25,24 @@
     return (h % 1000) / 137 + 0.3;
   }
   function load() {
+    if (window.Store && window.Store.mode() === 'server') {
+      uploads = window.Store.state().guestNotes.slice();
+      return;
+    }
     try { uploads = JSON.parse(localStorage.getItem(UPLOAD_KEY) || '[]'); if (!Array.isArray(uploads)) uploads = []; }
     catch (e) { uploads = []; }
   }
   function saveUploads() {
     try { localStorage.setItem(UPLOAD_KEY, JSON.stringify(uploads)); return true; }
     catch (e) { return false; }
+  }
+  function syncPool() {
+    if (!window.Store || window.Store.mode() !== 'server') return;
+    uploads = window.Store.state().guestNotes.slice();
+    if (E.read) {
+      var all = pool();
+      E.read.textContent = '已读 ' + all.filter(function (n) { return !!seen[n.id]; }).length + ' / ' + all.length;
+    }
   }
   function pool() { return D.notes.concat(uploads); }
   function unseen() { return pool().filter(function (n) { return !seen[n.id]; }); }
@@ -352,7 +364,7 @@
         g.fillStyle = '#FFFDF8';
         g.fillRect(0, 0, c.width, c.height);
         g.drawImage(img, 0, 0, c.width, c.height);
-        done(c.toDataURL('image/jpeg', 0.76));
+        done(c.toDataURL('image/jpeg', 0.76), c.height > c.width * 1.15);
       };
       img.src = fr.result;
     };
@@ -364,21 +376,32 @@
     if (!body) { E.error.textContent = '写一句话再夹进纸叠吧'; E.error.hidden = false; return; }
     var title = E.inputTitle.value.trim() || '无题便签';
     var file = E.inputFile.files && E.inputFile.files[0];
-    var finish = function (dataUrl) {
+    var fail = function (msg) { E.error.textContent = msg || '夹进纸叠失败，稍后再试'; E.error.hidden = false; };
+    var finish = function (dataUrl, portrait) {
+      if (window.Store && window.Store.mode() === 'server') {
+        window.Store.addNote({ title: title, body: body, image: dataUrl || '', portrait: !!portrait })
+          .then(function (note) {
+            syncPool();
+            if (note) seen[note.id] = true;
+            closeModal();
+            burn();
+          }, fail);
+        return;
+      }
       var d = new Date();
       var date = d.getFullYear() + '.' + ('0' + (d.getMonth() + 1)).slice(-2) + '.' + ('0' + d.getDate()).slice(-2);
       var note = {
         id: 'u-' + Date.now() + '-' + Math.floor(Math.random() * 9999),
         title: title, date: date, tag: '访客',
-        body: [body], image: dataUrl || '', uploaded: true
+        body: body, image: dataUrl || '', portrait: !!portrait, uploaded: true
       };
       uploads.push(note);
-      if (!saveUploads()) { uploads.pop(); E.error.textContent = '存储空间不足，换张更小的图片试试'; E.error.hidden = false; return; }
+      if (!saveUploads()) { uploads.pop(); fail('存储空间不足，换张更小的图片试试'); return; }
       closeModal();
       burn();
     };
-    if (file) compressImage(file, finish, function (msg) { E.error.textContent = msg; E.error.hidden = false; });
-    else finish('');
+    if (file) compressImage(file, finish, fail);
+    else finish('', false);
   }
 
   function init() {
@@ -409,6 +432,7 @@
     };
     if (!E.sheet) return;
     load();
+    if (window.Store && window.Store.onChange) window.Store.onChange(syncPool);
     E.sheet.addEventListener('click', function (e) { burn(e); });
     E.sheet.addEventListener('pointermove', function (e) {
       if (burning || E.sheet.style.visibility === 'hidden') { setIgniteDot(null, null, false); return; }
@@ -433,8 +457,14 @@
     active = true;
     cancelBurn();
     sizeCanvas();
-    if (!unseen().length) seen = {};
-    pickAndShow(false);
+    var start = function () {
+      if (!active) return;
+      if (!unseen().length) seen = {};
+      pickAndShow(false);
+    };
+    if (window.Store && window.Store.mode() === 'server') {
+      window.Store.refresh().then(start);
+    } else start();
   }
   function leave() { active = false; clearTimeout(resetTimer); resetTimer = 0; cancelBurn(); }
 

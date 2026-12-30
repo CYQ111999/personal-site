@@ -1,5 +1,5 @@
-/* 05 网页总结：本机第几位客人 / 停留时长 / 便签数 / 留小花 / 打卡图片
- * 无后端、无上传：所有计数只存在当前浏览器；打卡图为纯本地 Canvas 生成。
+/* 05 网页总结：第几位客人 / 停留时长 / 便签数 / 留小花 / 打卡图片
+ * 服务端共享记录（Store）优先；无后端时降级为本机计数；打卡图为本地 Canvas 生成。
  */
 (function () {
   'use strict';
@@ -31,12 +31,18 @@
   }
   function toast(m) { if (window.App && window.App.toast) window.App.toast(m); }
 
+  function serverMode() { return !!(window.Store && window.Store.mode() === 'server'); }
   function refresh() {
+    if (serverMode()) {
+      var st = window.Store.state();
+      visitorNo = st.visitors || 1;
+      flowers = st.flowers || 0;
+    }
     if (E.visitor) E.visitor.textContent = String(visitorNo);
     if (E.time) E.time.textContent = fmtTime(dwellMs);
     if (E.notes) E.notes.textContent = String(notesCount());
     if (E.flowerCount) E.flowerCount.textContent = flowers + ' 朵小花';
-    var left = !seenSession(FLOWER_VISIT_KEY);
+    var left = serverMode() ? !window.Store.state().liked : !seenSession(FLOWER_VISIT_KEY);
     if (E.flowerBtn) {
       E.flowerBtn.disabled = !left;
       E.flowerBtnText.textContent = left ? '留下一朵小花' : '已留下小花';
@@ -68,7 +74,7 @@
   function renderGarden(bloomNew) {
     if (!E.garden) return;
     var hues = ['#F0B7A8', '#E8A2A0', '#F2CFA4', '#D9B7D6', '#EFC0C1', '#E7B489', '#F4D6C4', '#D8A9A2'];
-    var total = Math.min(flowers, 8);
+    var total = Math.min(flowers, 12);
     E.garden.innerHTML = '';
     for (var i = 0; i < total; i++) {
       var f = flowerSvg(i % 3 === 0 ? 34 : 27, hues[i % hues.length]);
@@ -76,13 +82,30 @@
       if (bloomNew && i === total - 1) f.classList.add('is-bloom');
       E.garden.appendChild(f);
     }
+    if (flowers > total) {
+      var more = document.createElement('span');
+      more.className = 'garden-more';
+      more.textContent = '+' + (flowers - total);
+      E.garden.appendChild(more);
+    }
   }
   function plantFlower() {
+    if (serverMode()) {
+      if (window.Store.state().liked) return;
+      window.Store.plantFlower().then(function () {
+        markSession(FLOWER_VISIT_KEY);
+        refresh();
+        renderGarden(true);
+        toast('小花已留在这一页');
+      }, function (err) { toast(err && err.message ? err.message : '留言失败，稍后再试'); });
+      return;
+    }
     if (seenSession(FLOWER_VISIT_KEY)) return;
     flowers += 1;
     store(FLOWER_KEY, flowers);
     markSession(FLOWER_VISIT_KEY);
     refresh();
+    renderGarden(true);
     toast('小花已留在这一页');
   }
 
@@ -193,7 +216,7 @@
       a.download = '偶然之鲸-观展打卡-' + dateStr() + '.png';
       a.href = url;
       document.body.appendChild(a); a.click(); document.body.removeChild(a);
-      toast('打卡图已生成（纯本地 PNG）');
+      toast('打卡图已生成');
     } catch (err) { toast('生成失败：' + err.message); }
   }
 
@@ -228,6 +251,7 @@
       lastTick = now;
       if (active && E.time) E.time.textContent = fmtTime(dwellMs);
     }, 1000);
+    if (window.Store && window.Store.onChange) window.Store.onChange(refresh);
     E.flowerBtn.addEventListener('click', plantFlower);
     E.checkinBtn.addEventListener('click', openCheckin);
     E.save.addEventListener('click', saveCheckin);
@@ -236,7 +260,11 @@
     });
     refresh();
   }
-  function enter() { active = true; refresh(); }
+  function enter() {
+    active = true;
+    if (serverMode()) window.Store.refresh().then(refresh);
+    else refresh();
+  }
   function leave() { active = false; }
 
   window.Summary = {
@@ -244,7 +272,8 @@
     refresh: refresh, drawCheckin: drawCheckin,
     state: function () {
       return { visitor: visitorNo, flowers: flowers, dwellMs: dwellMs,
-        notes: notesCount(), likedThisVisit: seenSession(FLOWER_VISIT_KEY) };
+        notes: notesCount(), mode: serverMode() ? 'server' : 'local',
+        likedThisVisit: serverMode() ? !!window.Store.state().liked : seenSession(FLOWER_VISIT_KEY) };
     }
   };
 })();

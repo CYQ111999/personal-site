@@ -606,6 +606,7 @@
     initScene();
     var forceTier = parseInt(new URLSearchParams(location.search).get('tier'), 10);
     if (forceTier >= 0 && forceTier <= 2) flock.tier = forceTier;
+    if (window.Store) window.Store.init();
     window.Chapters.init();
     window.Summary.init();
     window.Notes.init();
