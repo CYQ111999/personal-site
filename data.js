@@ -46,12 +46,15 @@ window.SITE_DATA = {
       body: ['点一下这张纸就能把它烧掉，下一张从没读过的里面随机出现。', '也可以点「留一张便签」，挑一张图、写一段话，夹进这叠纸里；便签只存在本机浏览器。'],
       image: '' }
   ],
-  // 馆藏编年：一页一件，图文一一对应；图片在石膏墙上是会随光移动的浮雕
+  // 馆藏编年：一页一件，图文一一对应；奖状与实拍来自用户原图，校门为校赛证书裁切
   chronicle: [
+    { date: '2025.09', title: '入学西安邮电大学', detail: '软件工程（本科），预计 2029.07 毕业；2025-2026 学年获校级三等奖学金。',
+      image: 'assets/certs/cert_02_mathmod_school_third.jpg', crop: [0.02, 0.715, 0.66, 0.915],
+      caption: '西邮 · 校门实景（校赛证书裁切）' },
     { date: '2025', title: '西邮第七届 ACM 新生赛金奖', detail: '西安邮电大学第七届 ACM 程序设计新生赛，金奖。',
       image: 'assets/certs/cert_01_acm_freshman_gold.jpg', caption: '荣誉证书 · 新生赛金奖' },
-    { date: '2025.09', title: '入学西安邮电大学', detail: '软件工程（本科），预计 2029.07 毕业；2025-2026 学年获校级三等奖学金与数模校赛三等奖。',
-      image: 'assets/certs/cert_02_mathmod_school_third.jpg', caption: '西邮 · 校门与校徽' },
+    { date: '2026.06', title: '数学建模校赛三等奖', detail: '西安邮电大学数学建模竞赛校赛，三等奖。',
+      image: 'assets/certs/cert_02_mathmod_school_third.jpg', caption: '荣誉证书 · 数模校赛三等奖' },
     { date: '2025', title: '第一条 TCP 连接', detail: '早期 Go 学习项目 go-：命令行聊天室，并发连接与 Redis 连接池。',
       image: 'assets/github/go-.png', caption: 'go- · 仓库快照' },
     { date: '2026.04', title: '蓝桥杯省级一等奖', detail: '第十七届蓝桥杯全国软件和信息技术专业人才大赛，C/C++ 程序设计大学 B 组陕西赛区一等奖。',

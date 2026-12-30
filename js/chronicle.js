@@ -1,6 +1,6 @@
-/* 03 馆藏编年：一页一成就，图文一一对应，随光移动的 WebGL 石膏浮雕
- * 侧光缓慢扫过影像，文字高光/接触影与浮雕同源；无章内导航栏，
- * 仅以滚轮 / ↑↓ / 轻点浮雕逐件浮现，绝不切章、不设跳转。
+/* 03 馆藏编年：一页一成就，图文一一对应，清晰原图 + 随光移动的石膏浮雕
+ * 侧光缓慢扫过影像，图片本身清晰可读（保留印章/文字/色彩），文字高光与接触影与光源同源；
+ * 无章内导航栏，仅以滚轮 / ↑↓ / 轻点浮雕逐件浮现，绝不切章、不设跳转。
  */
 (function () {
   'use strict';
@@ -10,7 +10,7 @@
   var focus = 0, inChapter = false, revealT0 = 0;
   var pointerX = 0, wheelAcc = 0, wheelLock = 0, raf = 0, lastCss = 0;
   var E = {}, gl = null, prog = null, tex = null, buf = null, uni = {};
-  var canvas2d = null, currentImg = null, lightAngle = -0.7;
+  var canvas2d = null, currentImg = null, currentCrop = null, lightAngle = -0.7;
 
   var VS = [
     'attribute vec2 aPos;',
@@ -28,21 +28,23 @@
     'float h(vec2 uv){ return 1.0 - lum(texture2D(uTex, clamp(uv,0.0,1.0)).rgb); }',
     'void main(){',
     '  vec2 uv = vUv;',
+    '  vec3 img = texture2D(uTex, uv).rgb;',
     '  float l = h(uv - vec2(uTexel.x*1.6,0.0));',
     '  float r = h(uv + vec2(uTexel.x*1.6,0.0));',
     '  float d = h(uv - vec2(0.0,uTexel.y*1.6));',
     '  float u = h(uv + vec2(0.0,uTexel.y*1.6));',
-    '  float c = h(uv);',
     '  vec3 n = normalize(vec3((l-r)*4.8, (d-u)*4.8, 1.0));',
     '  vec3 L = normalize(vec3(uLight.x*0.92, uLight.y*0.92, 0.66));',
     '  float diff = clamp(dot(n, L), 0.0, 1.0);',
     '  float spec = pow(clamp(dot(n, normalize(L + vec3(0.0,0.0,1.0))), 0.0, 1.0), 26.0);',
-    '  float base = 0.79 - 0.08*c;',
-    '  float tone = base * (0.58 + 0.58*diff) + spec*0.17;',
+    // 清晰原图为主，叠加随光转动的浮雕明暗与缓慢掠过的光带
+    '  float sweep = uv.x * (0.55 + uLight.x*0.45) + uv.y * (0.35 + uLight.y*0.35);',
+    '  float band = smoothstep(0.16, 0.0, abs(sweep - (0.52 + uLight.x*0.30))) * 0.075;',
+    '  vec3 col = img * (0.90 + 0.24 * diff) + vec3(spec * 0.075 + band);',
     '  float grain = fract(sin(dot(uv*vec2(620.0,430.0), vec2(12.9898,78.233))) * 43758.5453);',
-    '  tone += (grain-0.5)*0.028;',
-    '  float vig = 1.0 - 0.14*length((uv-0.5)*vec2(1.1,1.0));',
-    '  vec3 col = vec3(tone*0.995, tone*0.982, tone*0.952)*vig;',
+    '  col += (grain - 0.5) * 0.016;',
+    '  float edge = min(min(uv.x,1.0-uv.x), min(uv.y,1.0-uv.y));',
+    '  col *= mix(0.86, 1.0, smoothstep(0.0, 0.03, edge));',
     '  col = mix(vec3(0.816,0.808,0.788), col, smoothstep(0.0,1.0,uReveal));',
     '  gl_FragColor = vec4(col,1.0);',
     '}'
@@ -54,6 +56,7 @@
     return !document.getElementById('directory').hidden || !document.getElementById('cmdModal').hidden ||
       !document.getElementById('checkinModal').hidden || !document.getElementById('noteModal').hidden;
   }
+  function targetAspect() { return parseFloat(E.canvas && E.canvas.dataset.ar) || 1.333; }
 
   function initGL() {
     var cv = E.canvas;
@@ -98,48 +101,53 @@
     }
   }
   function init2D() {
-    var copy = E.canvas;
-    canvas2d = copy.getContext('2d');
+    canvas2d = E.canvas.getContext('2d');
   }
 
-  /* 图片按 contain 铺在石膏底上，不裁切；生成高度纹理 */
-  function loadImage(src) {
-    if (!src) { uploadTexture(null); return; }
-    var img = new Image();
-    img.onload = function () { if (currentImg === img) uploadTexture(img); };
-    img.onerror = function () { uploadTexture(null); };
-    currentImg = img;
-    img.src = src;
+  /* 按图片（或裁切区域）比例自适应画板，不拉伸、不裁掉内容 */
+  function applyAspect(img, crop) {
+    var ar = 1.333;
+    if (img && img.naturalWidth) {
+      var sw = img.naturalWidth * (crop ? crop[2] - crop[0] : 1);
+      var sh = img.naturalHeight * (crop ? crop[3] - crop[1] : 1);
+      ar = clamp(sw / sh, 0.78, 1.92);
+    }
+    E.canvas.dataset.ar = ar.toFixed(4);
+    E.canvas.style.aspectRatio = ar.toFixed(4);
   }
-  function buildPlateCanvas(img) {
+  function buildPlateCanvas(img, crop) {
+    var ar = targetAspect();
     var off = document.createElement('canvas');
-    off.width = 512; off.height = 384;
+    off.width = 640; off.height = Math.max(240, Math.round(640 / ar));
     var g = off.getContext('2d', { willReadFrequently: true });
     g.fillStyle = '#D0CEC9'; g.fillRect(0, 0, off.width, off.height);
     if (img && img.naturalWidth) {
-      var k = Math.min((off.width - 28) / img.naturalWidth, (off.height - 28) / img.naturalHeight);
-      var w = img.naturalWidth * k, h = img.naturalHeight * k;
-      g.drawImage(img, (off.width - w) / 2, (off.height - h) / 2, w, h);
+      var sx = crop ? img.naturalWidth * crop[0] : 0;
+      var sy = crop ? img.naturalHeight * crop[1] : 0;
+      var sw = crop ? img.naturalWidth * (crop[2] - crop[0]) : img.naturalWidth;
+      var sh = crop ? img.naturalHeight * (crop[3] - crop[1]) : img.naturalHeight;
+      var k = Math.min((off.width - 20) / sw, (off.height - 20) / sh);
+      g.drawImage(img, sx, sy, sw, sh, (off.width - sw * k) / 2, (off.height - sh * k) / 2, sw * k, sh * k);
     }
     return off;
   }
   function draw2DPlate() {
     if (!canvas2d || !E.canvas) return;
     canvas2d.clearRect(0, 0, E.canvas.width, E.canvas.height);
-    canvas2d.drawImage(buildPlateCanvas(currentImg && currentImg.complete ? currentImg : null),
+    canvas2d.drawImage(buildPlateCanvas(currentImg && currentImg.complete ? currentImg : null, currentCrop),
       0, 0, E.canvas.width, E.canvas.height);
   }
-  function uploadTexture(img) {
-    var off = buildPlateCanvas(img);
+  function uploadTexture(img, crop) {
+    var off = buildPlateCanvas(img, crop);
     if (gl) {
       try {
         gl.activeTexture(gl.TEXTURE0);
         gl.bindTexture(gl.TEXTURE_2D, tex);
-        gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+        gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
         gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, off);
         gl.uniform2f(uni.texel, 1 / off.width, 1 / off.height);
       } catch (err) {
-        // file:// 下本地图片会污染画布，降级为 2D 石膏底 + 动态掠光
+        // file:// 下本地图片会污染画布，降级为清晰 2D 原图 + CSS 动态掠光
         gl = null;
         init2D();
         E.plate.classList.add('is-2d-relief');
@@ -150,12 +158,30 @@
   }
   function sizeCanvas() {
     if (!E.canvas) return;
-    var r = E.plate.getBoundingClientRect();
     var dpr = Math.min(window.devicePixelRatio || 1, 1.6);
-    E.canvas.width = Math.max(1, Math.round((r.width || 520) * dpr));
-    E.canvas.height = Math.max(1, Math.round((r.height || 390) * dpr));
-    if (gl) gl.viewport(0, 0, E.canvas.width, E.canvas.height);
-    else draw2DPlate();
+    var w = E.plate.getBoundingClientRect().width - 20 || 520;
+    var h = w / targetAspect();
+    E.canvas.width = Math.max(1, Math.round(w * dpr));
+    E.canvas.height = Math.max(1, Math.round(h * dpr));
+    if (!gl) draw2DPlate();
+  }
+  function loadImage(item) {
+    currentCrop = item.crop || null;
+    applyAspect(null, null);
+    sizeCanvas();
+    uploadTexture(null, null);
+    if (!item.image) { currentImg = null; return; }
+    var img = new Image();
+    img.onload = function () {
+      if (currentImg !== img) return;
+      applyAspect(img, currentCrop);
+      sizeCanvas();
+      uploadTexture(img, currentCrop);
+      if (gl) renderGL(performance.now() / 1000);
+    };
+    img.onerror = function () { if (currentImg === img) uploadTexture(null, null); };
+    currentImg = img;
+    img.src = item.image;
   }
 
   function updateLight(t, force) {
@@ -194,8 +220,7 @@
     E.detail.textContent = item.detail;
     E.caption.textContent = item.caption || '';
     E.counter.innerHTML = '<b>' + pad2(focus + 1) + '</b><i>/</i><span>' + pad2(N) + '</span>';
-    sizeCanvas();
-    loadImage(item.image);
+    loadImage(item);
     E.stage.classList.remove('is-reveal');
     void E.stage.offsetWidth;
     E.stage.classList.add('is-reveal');
@@ -230,7 +255,9 @@
       if (!inChapter || focus >= N - 1) return;
       step(1);
     });
-    window.addEventListener('resize', function () { if (inChapter) sizeCanvas(); });
+    window.addEventListener('resize', function () {
+      if (inChapter) { sizeCanvas(); if (gl && currentImg) uploadTexture(currentImg, currentCrop); }
+    });
   }
 
   function enter() {
@@ -267,7 +294,6 @@
     };
     if (!E.canvas || !N) return;
     initGL();
-    sizeCanvas();
     setFocus(0);
     initScopedInput();
   }
