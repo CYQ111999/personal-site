@@ -1,11 +1,11 @@
-/* 05 馆藏编年：仅在 #ch-5 内的石膏浮雕墙 + 图片与文字上下浮现时间轴
-   浮现由离散章内焦点 focus ∈ [0,8] 驱动，光向由本章焦点 / 章内指针驱动；
-   章内上下滚轮与刻度只移动浮雕焦点，绝不触发章节切换 */
+/* 03 馆藏编年：仅在 #ch-3 内的石膏浮雕墙 + 图文错落浮现长史
+   文字与图片（浮雕图版 / 已脱敏证书）按参考视频氛围排布，不设前往章节跳转；
+   章内焦点 focus ∈ [0,8] 由离散上下滚轮、↑↓ 与刻度驱动，绝不触发章节切换 */
 (function () {
   'use strict';
   var D = window.SITE_DATA;
   var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  var ch5 = null, reliefWall = null, lightL = null, lightR = null, listEl = null;
+  var ch3 = null, reliefWall = null, lightL = null, lightR = null, listEl = null;
   var items = [], ticks = [];
   var prevBtn = null, nextBtn = null, focusEl = null;
   var lastLightAt = 0, pointerDelta = 0, hoverLift = 0;
@@ -34,7 +34,7 @@
     if (!list || !D.chronicle) return;
     listEl = list;
     items = []; ticks = [];
-    ch5 = document.getElementById('ch-5');
+    ch3 = document.getElementById('ch-3');
     reliefWall = document.getElementById('reliefWall');
     lightL = document.getElementById('reliefLightL');
     lightR = document.getElementById('reliefLightR');
@@ -45,55 +45,22 @@
     if (ticksHost) ticksHost.innerHTML = '';
     D.chronicle.forEach(function (item, i) {
       var li = document.createElement('li');
-      li.className = 'chronicle-item' + (i % 2 === 0 ? ' is-plate-first' : ' is-text-first');
-      li.setAttribute('tabindex', '0');
-      li.setAttribute('role', 'button');
+      li.className = 'chronicle-item' + (i % 2 === 0 ? ' is-plate-first' : ' is-text-first') +
+        (item.kind === 'cert' ? ' is-cert' : '');
       li.style.setProperty('--side', i % 2 === 0 ? '-1' : '1');
       li.style.setProperty('--i', String(i));
-      li.setAttribute('aria-label', item.date + ' ' + item.title + '，' + item.detail + (item.chapter ? '；前往对应章节' : ''));
+      li.setAttribute('aria-label', item.date + ' ' + item.title + '，' + item.detail);
+      var alt = item.kind === 'cert' ? ' 已脱敏证书图' : ' 石膏浮雕图版';
       var plate = '<div class="chronicle-plate"><img src="' + escapeHtml(item.image || '') +
-        '" alt="' + escapeHtml(item.title) + ' 石膏浮雕图版" loading="eager" decoding="async"></div>';
+        '" alt="' + escapeHtml(item.title) + alt + '" loading="eager" decoding="async"></div>';
       var text = '<div class="chronicle-text">' +
         '<span class="chronicle-date">' + escapeHtml(item.date) + '</span>' +
         '<span class="chronicle-name">' + escapeHtml(item.title) + '</span>' +
         '<span class="chronicle-detail">' + formatDetail(item.detail) + '</span>' +
-        (item.url ? '<span class="chronicle-link" data-ext="1" role="button" tabindex="0">打开原始仓库 ↗</span>' : '') +
-        (item.chapter ? '<span class="chronicle-link" data-jump="1" role="button" tabindex="0">前往章节 →</span>' : '') +
         '</div>';
       li.innerHTML = plate + text;
-      function jump() {
-        if (item.chapter && window.App && window.App.go) {
-          window.App.go(parseInt(item.chapter.replace('ch-', ''), 10) - 1, true);
-          if (window.Guide) window.Guide.notify('archNode');
-        }
-      }
-      function ext() {
-        if (!item.url) return;
-        window.open(item.url, '_blank', 'noopener,noreferrer');
-        if (window.Guide) window.Guide.notify('archNode');
-      }
-      var extEl = li.querySelector('[data-ext]'), jumpEl = li.querySelector('[data-jump]');
-      if (extEl) {
-        extEl.addEventListener('click', function (e) { e.stopPropagation(); ext(); });
-        extEl.addEventListener('keydown', function (e) {
-          if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); ext(); }
-        });
-      }
-      if (jumpEl) {
-        jumpEl.addEventListener('click', function (e) { e.stopPropagation(); jump(); });
-        jumpEl.addEventListener('keydown', function (e) {
-          if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); jump(); }
-        });
-      }
-      li.addEventListener('click', jump);
-      li.addEventListener('keydown', function (e) {
-        if (e.target !== li) return;
-        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); jump(); }
-      });
       li.addEventListener('pointerenter', function () { setHover(1); });
       li.addEventListener('pointerleave', function () { setHover(0); });
-      li.addEventListener('focusin', function () { setHover(1); });
-      li.addEventListener('focusout', function () { setHover(0); });
       list.appendChild(li);
       items.push(li);
 
@@ -126,19 +93,17 @@
     if (reliefWall) reliefWall.style.setProperty('--relief-lift', hoverLift ? '0.55' : '0');
   }
 
-  /* 离散焦点布局：9 条全部可达，居中项完整凸起，无裁切、无孤字 */
+  /* 离散焦点布局：9 条全部可达，图文错落浮现，无裁切、无孤字 */
   function layout() {
     if (!items.length) return;
     var mob = window.innerWidth <= 700;
-    var stepPx = mob ? 206 : (window.innerWidth <= 1024 ? 232 : 250);
-    var centerY = mob ? window.innerHeight * .43 : window.innerHeight * .46;
-    var halfH = mob ? 82 : 96;
-    var baseTop = centerY - halfH;
+    var stepPx = mob ? 240 : (window.innerWidth <= 1024 ? 188 : 178);
+    var centerY = mob ? window.innerHeight * .47 : window.innerHeight * .52;
     for (var i = 0; i < items.length; i++) {
       var d = i - focus;
-      var lift = reduced ? 1 : smooth(1 - Math.abs(d) / 1.85);
+      var lift = reduced ? 1 : smooth(1 - Math.abs(d) / 1.6);
       var el = items[i];
-      el.style.setProperty('--top', (baseTop + d * stepPx).toFixed(1) + 'px');
+      el.style.setProperty('--top', (centerY + d * stepPx).toFixed(1) + 'px');
       el.style.setProperty('--lift', lift.toFixed(3));
       el.style.pointerEvents = lift > .06 ? 'auto' : 'none';
     }
@@ -157,7 +122,6 @@
   function step(dir) {
     if (!inChapter) return;
     setFocus(focus + dir);
-    if (window.Guide) window.Guide.notify('archNode');
   }
   function enter() {
     inChapter = true;
@@ -185,9 +149,9 @@
   function update(f) { setFocus(clamp(Math.round(f || 0), 0, Math.max(0, items.length - 1))); }
 
   function initScopedLight() {
-    if (!ch5) return;
+    if (!ch3) return;
     // 章内独立上下浏览：只移动浮雕焦点，不触发章节切换
-    if (!reduced) ch5.addEventListener('wheel', function (e) {
+    if (!reduced) ch3.addEventListener('wheel', function (e) {
       if (!inChapter || dialogOpen() || e.target.closest('.detail-panel, .guide-chat')) return;
       e.preventDefault(); e.stopPropagation();
       var now = performance.now();
@@ -200,15 +164,15 @@
       }
     }, { passive: false });
     if (reduced) return;
-    ch5.addEventListener('pointermove', function (e) {
+    ch3.addEventListener('pointermove', function (e) {
       var now = performance.now();
       if (now - lastLightAt < 110) return;
       lastLightAt = now;
-      var r = ch5.getBoundingClientRect();
+      var r = ch3.getBoundingClientRect();
       pointerDelta = clamp((e.clientX / Math.max(1, r.width) - 0.5) * 12, -6, 6);
       syncLight();
     }, { passive: true });
-    ch5.addEventListener('pointerleave', function () {
+    ch3.addEventListener('pointerleave', function () {
       pointerDelta = 0;
       syncLight();
     });

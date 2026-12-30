@@ -156,7 +156,7 @@
     var rows = [
       ['馆藏编号', D.about.ticketNumber],
       ['日期', D.about.ticketDate],
-      ['馆藏', '5 仓库 · 19 stars'],
+      ['馆藏', '10 仓库 · 28 stars'],
       ['上游 PR', '7 个 · 3 已合并']
     ];
     rows.forEach(function (r, i) {

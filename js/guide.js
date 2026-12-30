@@ -558,7 +558,7 @@
 
   function drawAll(t) {
     if (!gateCtx || !dockCtx) return;
-    var paper = document.body.dataset.chapter === '2';
+    var paper = document.body.dataset.chapter === '3';
     var now = performance.now();
     petTick();
     if (!reduced) energy = Math.max(0, energy - 0.018);
@@ -686,7 +686,7 @@
     activeChapter = ch;
     if (muted || gateOpen || mode !== 'tour') return;
     ripple(false);
-    if (ch === 2) react('shield', function () { setPose('point', 1600); }, 2000, 'high');
+    if (ch === 3) react('shield', function () { setPose('point', 1600); }, 2000, 'high');
     else react('lead', function () { setPose('point', 1200); }, 1400);
     chapterLines(ch).forEach(function (line) {
       if (line.at === 'enter' && once(line.id)) fireLine(line);
@@ -698,7 +698,7 @@
     chapterLines(activeChapter).forEach(function (line) {
       if (line.at === 'progress' && progress > 0.32 && once(line.id)) fireLine(line);
     });
-    if (activeChapter === 5 && progress > 0.85 && L.finish && once('finish')) {
+    if (activeChapter === 3 && progress > 0.85 && L.finish && once('finish')) {
       say(L.finish.text, L.finish.expr, null, 6000);
     }
   }
@@ -1185,7 +1185,7 @@
       drawAll(0);
     });
     var chQ = parseInt(qs.get('chapter'), 10);
-    if (chQ >= 1 && chQ <= 6) { activeChapter = chQ; document.body.dataset.chapter = String(chQ); }
+    if (chQ >= 1 && chQ <= 4) { activeChapter = chQ; document.body.dataset.chapter = String(chQ); }
     var saved = '';
     try { saved = sessionStorage.getItem(SESSION_KEY) || ''; } catch (e) {}
     if (qs.get('guide') === 'gate') {
@@ -1255,7 +1255,7 @@
         case 'paused': syncLoop(); break;
       }
     },
-    setChapter: function (ch) { activeChapter = ch; if (document.body.dataset.chapter === '2') drawAll(0); },
+    setChapter: function (ch) { activeChapter = ch; if (document.body.dataset.chapter === '3') drawAll(0); },
     setPaused: function () { syncLoop(); },
     home: home,
     state: function () { return { mode: mode, muted: muted, gateOpen: gateOpen, chatOpen: chatOpen, expr: expr, pose: pose, introDone: introDone }; },

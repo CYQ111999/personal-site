@@ -5,7 +5,7 @@
   var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   var isMobile = window.innerWidth <= 700 || /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
   var paused = false;
-  var flock, heroWaves, aboutWaves, nightSky;
+  var flock, heroWaves, aboutWaves;
   var toastTimer = 0;
 
   function toast(msg) {
@@ -36,8 +36,6 @@
     });
     heroWaves = new window.WaveCanvas(document.getElementById('waveCanvas'), { mode: 'red', isMobile: isMobile, reduced: reduced, master: true });
     aboutWaves = new window.WaveCanvas(document.getElementById('aboutSea'), { mode: 'teal', isMobile: isMobile, reduced: reduced });
-    nightSky = new window.NightSky(document.getElementById('nightCanvas'), { isMobile: isMobile, reduced: reduced });
-    window.Chapters.setNightReduced(reduced);
     var lightT = parseFloat(new URLSearchParams(location.search).get('light'));
     if (isFinite(lightT)) {
       heroWaves.t = lightT;
@@ -172,7 +170,6 @@
       this.setAttribute('aria-pressed', paused ? 'true' : 'false');
       this.title = paused ? '继续动画' : '暂停动画';
       flock.setPaused(paused); heroWaves.setPaused(paused); aboutWaves.setPaused(paused);
-      nightSky.setPaused(paused); window.Chapters.setNightPaused(paused);
       if (window.Guide) window.Guide.notify('paused');
       syncHeroLoop();
       toast(paused ? '动画已暂停' : '动画已继续');
@@ -259,11 +256,11 @@
     hero.addEventListener('pointerup', function (e) { if (e.pointerType === 'touch') { inRange = false; rangeChangedAt = performance.now(); flock.clearMouse(); } });
   }
 
-  /* ---------- 离散整数翻页：activeIndex ∈ [0,5] + 胶片帧替换过场 ---------- */
-  var LAST = 5;
-  var CHAPTER_COLORS = ['#B40B0A', '#EFECE1', '#0A1629', '#1A1210', '#E6E4DF', '#173841'];
-  var NAV_COLORS = ['#F7EFEA', '#2A2621', '#F7EFEA', '#F7EFEA', '#2A2621', '#F7EFEA'];
-  var NAV_BG_RGB = [[8,6,10],[239,236,225],[8,6,10],[8,6,10],[239,236,225],[8,6,10]];
+  /* ---------- 离散整数翻页：activeIndex ∈ [0,3] + 胶片帧替换过场 ---------- */
+  var LAST = 3;
+  var CHAPTER_COLORS = ['#B40B0A', '#1A1210', '#E6E4DF', '#173841'];
+  var NAV_COLORS = ['#F7EFEA', '#F7EFEA', '#2A2621', '#F7EFEA'];
+  var NAV_BG_RGB = [[8,6,10],[8,6,10],[239,236,225],[8,6,10]];
   var FRAME_MS = reduced ? 0 : 620;      // 胶片帧替换时长
   var COLOR_MS = reduced ? 0 : 800;      // 背景与导航色插值时长
   var FRAME_SLIDE = 8.5;                 // 侧滑幅度（%）
@@ -331,10 +328,7 @@
     flock.setVisible(ch1On); heroWaves.setVisible(ch1On);
     syncHeroLoop();
 
-    var ch3On = activeIndex === 2;
-    nightSky.setVisible(ch3On); window.Chapters.setNightVisibility(ch3On);
-    aboutWaves.setVisible(activeIndex === 5);
-    window.Chapters.setSketchProgress(activeIndex === 1 ? 1 : 0.12);
+    aboutWaves.setVisible(activeIndex === 3);
 
     document.body.dataset.chapter = String(activeIndex + 1);
     filmFrames.forEach(function (b, k) {
@@ -373,7 +367,7 @@
     filmbar.classList.remove('is-turning');
     frameWipe.style.removeProperty('--frame-tone');
     playEntrance(to);
-    if (window.Chronicle) { if (to === 4) window.Chronicle.enter(); else window.Chronicle.reset(); }
+    if (window.Chronicle) { if (to === 2) window.Chronicle.enter(); else window.Chronicle.reset(); }
     trans = null;
   }
   function finishColors() {
@@ -426,7 +420,7 @@
     activeIndex = idx;
     if (reduced) {
       applyScene(); setChapterClasses(); playEntrance(idx);
-      if (window.Chronicle) { if (idx === 4) window.Chronicle.enter(); else window.Chronicle.reset(); }
+      if (window.Chronicle) { if (idx === 2) window.Chronicle.enter(); else window.Chronicle.reset(); }
       return;
     }
     trans = { from: from, to: idx, dir: dir, t0: performance.now() };
@@ -461,8 +455,8 @@
     window.addEventListener('keydown', function (e) {
       if (dialogOpen() || e.altKey || e.ctrlKey || e.metaKey || e.defaultPrevented) return;
       if (e.target && /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
-      if (activeIndex === 3 && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) return; // 放映室左右键留给胶片切换
-      if (activeIndex === 4 && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) {
+      if (activeIndex === 1 && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) return; // 放映室左右键留给胶片切换
+      if (activeIndex === 2 && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) {
         e.preventDefault();
         if (!e.repeat && window.Chronicle) window.Chronicle.step(e.key === 'ArrowDown' ? 1 : -1);
         return;
@@ -557,16 +551,15 @@
     document.addEventListener('keydown', function (e) {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); openCmd(); return; }
       if (e.key === 'Escape') { closeCmd(); closeDirectory(); document.getElementById('ticketModal').hidden = true; cancelAnim(); applyScene(); return; }
-      if (activeIndex === 3) {
+      if (activeIndex === 1) {
         if (e.key === 'ArrowLeft') { window.Chapters.setFilm((window.Chapters.getFilm() - 1 + D.projects.length) % D.projects.length); if (window.Guide) window.Guide.notify('film'); }
         if (e.key === 'ArrowRight') { window.Chapters.setFilm((window.Chapters.getFilm() + 1) % D.projects.length); if (window.Guide) window.Guide.notify('film'); }
       }
     });
-    // 章节内关键动作：架构节点点选、胶片翻页（不改 chapters.js 内容）
+    // 章节内关键动作：胶片帧与项目索引翻页（不改 chapters.js 内容）
     document.addEventListener('click', function (e) {
       if (!window.Guide) return;
-      if (e.target.closest('.arch-node')) window.Guide.notify('archNode');
-      else if (e.target.closest('.film-frame, #filmPrev, #filmNext')) window.Guide.notify('film');
+      if (e.target.closest('.film-frame, .fi-item, #filmPrev, #filmNext')) window.Guide.notify('film');
     });
   }
 
@@ -578,15 +571,12 @@
         var w = window.innerWidth, h = window.innerHeight;
         if (w === lastW && h === lastH) return;
         lastW = w; lastH = h;
-        var wasMobile = isMobile;
         isMobile = w <= 700 || /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
         flock.isMobile = isMobile;
         flock.rebuild();
         heroWaves.resize(); heroWaves.render();
         syncHeroLoop();
         aboutWaves.resize(); aboutWaves.render();
-        nightSky.resize(); nightSky.render();
-        if (wasMobile !== isMobile) { window.Chapters.setNightReduced(reduced); }
         if (window.Chronicle) window.Chronicle.layout();
         applyScene();
       }, 160);
@@ -618,8 +608,8 @@
     if (chQ >= 1 && chQ <= D.chapters.length) activeIndex = chQ - 1;
     else if (isFinite(diagPlace) && diagPlace >= 0 && diagPlace <= LAST) activeIndex = Math.round(diagPlace);
     document.body.dataset.chapter = String(activeIndex + 1);
-    document.querySelectorAll('.hero-bg,.paper-texture,.night-sky,.about-sea').forEach(function (el) { el.classList.add('parallax-bg'); });
-    document.querySelectorAll('.hero-rock,.night-mountains,.about-figure').forEach(function (el) { el.classList.add('parallax-fg'); });
+    document.querySelectorAll('.hero-bg,.about-sea').forEach(function (el) { el.classList.add('parallax-bg'); });
+    document.querySelectorAll('.hero-rock,.about-figure').forEach(function (el) { el.classList.add('parallax-fg'); });
     if (window.Guide) window.Guide.init({
       onCopyEmail: function () { copyText(D.identity.email, '邮箱已复制：' + D.identity.email); },
       // 同款 nearBird 命中准入门控，防止桌宠悬停绕过局部滑流限制
@@ -639,16 +629,16 @@
     document.addEventListener('visibilitychange', function () {
       if (document.hidden) {
         flock.setPaused(true); heroWaves.setPaused(true); aboutWaves.setPaused(true);
-        nightSky.setPaused(true); window.Chapters.setNightPaused(true); syncHeroLoop();
+        syncHeroLoop();
       } else if (!paused) {
         flock.setPaused(false); heroWaves.setPaused(false); aboutWaves.setPaused(false);
-        nightSky.setPaused(false); window.Chapters.setNightPaused(false); syncHeroLoop();
+        syncHeroLoop();
       }
     });
     applyScene();
     setChapterClasses();
     playEntrance(activeIndex);
-    if (window.Chronicle) { if (activeIndex === 4) window.Chronicle.enter(); else window.Chronicle.reset(); }
+    if (window.Chronicle) { if (activeIndex === 2) window.Chronicle.enter(); else window.Chronicle.reset(); }
     window.App = {
       toast: toast, rumbling: triggerRumbling, openCmd: openCmd, go: go,
       flock: flock, waves: heroWaves, guide: window.Guide,
