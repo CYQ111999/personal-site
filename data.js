@@ -26,7 +26,7 @@ window.SITE_DATA = {
     { num: '02', zh: '放映室', en: 'In the Projection Room', id: 'ch-2' },
     { num: '03', zh: '馆藏编年', en: 'Chronicle in Plaster', id: 'ch-3' },
     { num: '04', zh: '生活便签', en: 'Notes in Ash', id: 'ch-4' },
-    { num: '05', zh: '关于我', en: 'After the Credits', id: 'ch-5' }
+    { num: '05', zh: '网页总结', en: 'After the Credits', id: 'ch-5' }
   ],
   // 生活便签 / 记忆快照：初始 4 张记忆图 + 1 张纯文字，访客可在本地继续夹入
   notes: [
@@ -46,17 +46,26 @@ window.SITE_DATA = {
       body: ['点一下这张纸就能把它烧掉，下一张从没读过的里面随机出现。', '也可以点「留一张便签」，挑一张图、写一段话，夹进这叠纸里；便签只存在本机浏览器。'],
       image: '' }
   ],
-  // 馆藏编年：仅收录已核实事实，未知月份只写年份；纯文字石膏浮雕，不放图片
+  // 馆藏编年：一页一件，图文一一对应；图片在石膏墙上是会随光移动的浮雕
   chronicle: [
-    { date: '2025.09', title: '入学西安邮电大学', detail: '软件工程（本科），预计 2029.07 毕业' },
-    { date: '2025', title: '第一条 TCP 连接', detail: '早期 Go 学习项目 go-：命令行聊天室，并发连接与 Redis 连接池' },
-    { date: '2025-2026 学年', title: '校级三等奖学金', detail: '西安邮电大学校级奖学金' },
-    { date: '2026.04', title: '蓝桥杯省级一等奖', detail: '全国软件和信息技术专业人才大赛（C/C++ 程序设计）' },
-    { date: '2026.09', title: '数学建模省级二等奖', detail: '全国大学生数学建模竞赛' },
-    { date: '2026', title: 'CSDN 技术博主', detail: '累计阅读量 5 万+，多次位列西安市作者周榜 TOP10' },
-    { date: '2026.10 — 2026.11', title: 'IM-Server 三层架构与容量验证', detail: 'WebSocket 3000+ 连接 · Kafka 异步消峰 · k6 单机 13,688 RPS / P99 7ms / 零错误' },
-    { date: '2026.12.30', title: '10 个原创项目 · 28 stars', detail: 'mooc-shuake-assistant 8 · gin-mall 5 · IM-Server 3 · go- 3 · 其余 5 项合计 9' },
-    { date: '2026', title: '7 个上游 PR，3 个已合并', detail: 'fillprompt #81/#82/#83 已合并；rook、seaweed-block、OpsiMate 4 个开放中' }
+    { date: '2025', title: '西邮第七届 ACM 新生赛金奖', detail: '西安邮电大学第七届 ACM 程序设计新生赛，金奖。',
+      image: 'assets/certs/cert_01_acm_freshman_gold.jpg', caption: '荣誉证书 · 新生赛金奖' },
+    { date: '2025.09', title: '入学西安邮电大学', detail: '软件工程（本科），预计 2029.07 毕业；2025-2026 学年获校级三等奖学金与数模校赛三等奖。',
+      image: 'assets/certs/cert_02_mathmod_school_third.jpg', caption: '西邮 · 校门与校徽' },
+    { date: '2025', title: '第一条 TCP 连接', detail: '早期 Go 学习项目 go-：命令行聊天室，并发连接与 Redis 连接池。',
+      image: 'assets/github/go-.png', caption: 'go- · 仓库快照' },
+    { date: '2026.04', title: '蓝桥杯省级一等奖', detail: '第十七届蓝桥杯全国软件和信息技术专业人才大赛，C/C++ 程序设计大学 B 组陕西赛区一等奖。',
+      image: 'assets/certs/cert_03_bluebridge_prov_first.jpg', caption: '获奖证书 · 省级一等奖' },
+    { date: '2026.09', title: '数学建模省级二等奖', detail: '全国大学生数学建模竞赛，本科组陕西赛区二等奖。',
+      image: 'assets/certs/cert_04_mathmod_shaanxi_second.jpg', caption: '获奖证书 · 省级二等奖' },
+    { date: '2026', title: 'CSDN 技术博主', detail: '累计阅读量 5 万+，多次位列西安市作者周榜 TOP10；把自动化经营也写成了开源工具。',
+      image: 'assets/github/csdn-auto-ops.png', caption: 'csdn-auto-ops · 仓库快照' },
+    { date: '2026.10 — 2026.11', title: 'IM-Server 三层架构与容量验证', detail: 'WebSocket 3000+ 连接 · Kafka 异步消峰 · k6 单机 13,688 RPS / P99 7ms / 零错误。',
+      image: 'assets/github/IM-Server.png', caption: 'IM-Server · 仓库快照' },
+    { date: '2026.12.30', title: '10 个原创项目 · 28 stars', detail: 'mooc-shuake-assistant 8 · gin-mall 5 · IM-Server 3 · go- 3 · 其余 5 项合计 9。',
+      image: 'assets/github/CYQ111999.png', caption: 'CYQ111999 · GitHub 主页' },
+    { date: '2026', title: '7 个上游 PR，3 个已合并', detail: 'fillprompt #81/#82/#83 已合并；rook、seaweed-block、OpsiMate 4 个开放中。',
+      image: 'assets/github/fillprompt.png', caption: 'fillprompt · 上游协作' }
   ],
   hero: {
     narrative: '由无数并发的消息与连接，汇聚成能够承受压力的系统。',
@@ -103,7 +112,8 @@ window.SITE_DATA = {
       description: '中国大学 MOOC《数据结构与算法》（西安邮电大学）课件 + 测验 + 作业自动化工具；Python + Playwright，双击即用，内置题库、离线依赖与提交保护。当前 stars 最高的原创仓库。',
       stack: 'Python · Playwright · 浏览器自动化',
       url: 'https://github.com/CYQ111999/mooc-shuake-assistant',
-      art: 'terminal'
+      art: 'terminal',
+      image: 'assets/github/mooc-shuake-assistant.png'
     },
     {
       id: 'gin-mall',
@@ -115,7 +125,8 @@ window.SITE_DATA = {
       description: '从零手写的 Go 电商后端 API：Gin + GORM + MySQL，覆盖用户、商品、购物车、地址与订单模块；实践事务与库存原子扣减、幂等支付，以及地址与购物车接口的 user_id 越权防护。',
       stack: 'Go · Gin · GORM · MySQL · JWT',
       url: 'https://github.com/CYQ111999/gin-mall',
-      art: 'code'
+      art: 'code',
+      image: 'assets/github/gin-mall.png'
     },
     {
       id: 'im-server',
@@ -127,7 +138,8 @@ window.SITE_DATA = {
       description: '基于 OpenIM Server v3.8 的 IM 微服务二次开发；保留 Apache-2.0 归属，按接入层—逻辑层—存储层拆分，完成模块剥离、注释中文化与中文文档重构。WebSocket 网关单实例 3000+ 并发连接，Kafka 异步消峰、落库与投递分离，推拉结合 + 会话 seq 增量补拉，Redis + 本地缓存两级缓存；k6 单机 13,688 RPS、P99 7ms、零错误。',
       stack: 'Go · gRPC · Kafka · MongoDB · Redis · WebSocket · etcd · MinIO · Prometheus · Docker · k6',
       url: 'https://github.com/CYQ111999/IM-Server',
-      art: 'topology'
+      art: 'topology',
+      image: 'assets/github/IM-Server.png'
     },
     {
       id: 'go-',
@@ -139,7 +151,8 @@ window.SITE_DATA = {
       description: '早期 Go 练习项目：基于 TCP 与 Redis 连接池的命令行聊天室，练习并发连接处理与连接复用。',
       stack: 'Go · TCP · Redis',
       url: 'https://github.com/CYQ111999/go-',
-      art: 'chat'
+      art: 'chat',
+      image: 'assets/github/go-.png'
     },
     {
       id: 'bluebell',
@@ -151,7 +164,8 @@ window.SITE_DATA = {
       description: 'Go 社区/博客后端：Gin + MySQL + Redis + JWT，覆盖注册登录、发帖浏览与投票；Redis 有序集合维护热度、雪花 ID 与统一响应码。',
       stack: 'Go · Gin · MySQL · Redis · JWT · Snowflake',
       url: 'https://github.com/CYQ111999/bluebell',
-      art: 'wave'
+      art: 'wave',
+      image: 'assets/github/bluebell.png'
     },
     {
       id: 'exam-review-tutor',
@@ -163,7 +177,8 @@ window.SITE_DATA = {
       description: '30 秒一键安装的长期期末复习伴学批改 Agent Skill：记住学校与薄弱点，像老师一样逐题批改手写作答并按间隔重复排复习；权限表 + 脚本强制「不代写、不编造、改计划先确认」。',
       stack: 'Python · Agent Skill · 间隔重复 · 权限护栏',
       url: 'https://github.com/CYQ111999/exam-review-tutor',
-      art: 'shield'
+      art: 'shield',
+      image: 'assets/github/exam-review-tutor.png'
     },
     {
       id: 'exam-find-skill',
@@ -175,7 +190,8 @@ window.SITE_DATA = {
       description: '30 秒一键安装的 Agent Skill：30+ 已核验公开仓库索引、开放平台 PDF 直链、跨校兜底；代码级护栏剔除付费墙，确认后下载并在对话内点开文件。',
       stack: 'Python · Agent Skill · PDF · 公开卷索引',
       url: 'https://github.com/CYQ111999/exam-find-skill',
-      art: 'exam'
+      art: 'exam',
+      image: 'assets/github/exam-find-skill.png'
     },
     {
       id: 'QuietTick',
@@ -187,7 +203,8 @@ window.SITE_DATA = {
       description: '纯本地静音专注统计桌面应用：摄像头只统计手机使用与离开，累计有效专注时长，结束监测领取战报。Electron + MediaPipe，运行时零联网，中英双语，MIT。',
       stack: 'Electron · MediaPipe · 离线运行 · 中英双语 · MIT',
       url: 'https://github.com/CYQ111999/QuietTick',
-      art: 'focus'
+      art: 'focus',
+      image: 'assets/github/QuietTick.png'
     },
     {
       id: 'shakelock',
@@ -199,7 +216,8 @@ window.SITE_DATA = {
       description: '零依赖 Windows 小工具：鼠标靠近窗口右边缘即将其置顶，适合屏幕共享与对照查看；单文件便携、免安装，MIT。',
       stack: 'Go · Win32 · 零依赖 · 便携 · MIT',
       url: 'https://github.com/CYQ111999/shakelock',
-      art: 'lock'
+      art: 'lock',
+      image: 'assets/github/shakelock.png'
     },
     {
       id: 'csdn-auto-ops',
@@ -211,7 +229,8 @@ window.SITE_DATA = {
       description: '自主经营 CSDN 账号的 Agent：配置一次账号密码与创作方向，之后自动写文、发文、建专栏归类、按热度投券、抓数据并自学习优化，用户零管理。零依赖 Node 22+。',
       stack: 'Node.js · Agent · Chrome DevTools · 零依赖',
       url: 'https://github.com/CYQ111999/csdn-auto-ops',
-      art: 'agent'
+      art: 'agent',
+      image: 'assets/github/csdn-auto-ops.png'
     }
   ],
   about: {

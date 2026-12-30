@@ -36,6 +36,32 @@
     });
     heroWaves = new window.WaveCanvas(document.getElementById('waveCanvas'), { mode: 'red', isMobile: isMobile, reduced: reduced, master: true });
     aboutWaves = new window.WaveCanvas(document.getElementById('aboutSea'), { mode: 'teal', isMobile: isMobile, reduced: reduced });
+    // 入场慢汇聚：鸟群先在天空散开，再以 5.6s 缓弧收拢成鲸。
+    // 仅覆写 uEntry 的 Uniform 时长，不触碰 flock.js 的鲸鱼路径/密度场/鸟几何/数量/着色。
+    if (flock.gl && flock.uni && flock.uni.entry != null) {
+      var entryLoc = flock.uni.entry;
+      var baseUniform1f = flock.gl.uniform1f;
+      var baseRenderGL = flock.renderGL;
+      flock.renderGL = function () {
+        var gl = this.gl;
+        if (!gl || entryLoc == null) return baseRenderGL.call(this);
+        gl.uniform1f = function (loc, val) {
+          if (loc === entryLoc && !flock.reduced && !flock.instant) {
+            val = Math.min(1, flock.time / 5.6);
+          }
+          return baseUniform1f.call(gl, loc, val);
+        };
+        try { return baseRenderGL.call(this); }
+        finally { gl.uniform1f = baseUniform1f; }
+      };
+      if (reduced || new URLSearchParams(location.search).get('instant') === '1') {
+        document.getElementById('ch-1').classList.add('is-settled');
+      } else {
+        setTimeout(function () {
+          document.getElementById('ch-1').classList.add('is-settled');
+        }, 5600);
+      }
+    }
     var lightT = parseFloat(new URLSearchParams(location.search).get('light'));
     if (isFinite(lightT)) {
       heroWaves.t = lightT;
@@ -291,7 +317,7 @@
 
   function dialogOpen() {
     return !document.getElementById('directory').hidden || !document.getElementById('cmdModal').hidden ||
-      !document.getElementById('ticketModal').hidden || !document.getElementById('noteModal').hidden;
+      !document.getElementById('checkinModal').hidden || !document.getElementById('noteModal').hidden;
   }
   function setChapterClasses() {
     for (var i = 0; i < chapterEls.length; i++) {
@@ -408,8 +434,10 @@
     if (trans || colorAnim) scheduleAnim();
   }
   function syncChapterModules(idx) {
+    if (window.Chapters) { if (idx === 1) window.Chapters.enter(); else window.Chapters.leave(); }
     if (window.Chronicle) { if (idx === 2) window.Chronicle.enter(); else window.Chronicle.reset(); }
     if (window.Notes) { if (idx === 3) window.Notes.enter(); else window.Notes.leave(); }
+    if (window.Summary) { if (idx === 4) window.Summary.enter(); else window.Summary.leave(); }
   }
   function cancelAnim() { finishFrame(); finishColors(); }
   function go(idx, rapid) {
@@ -481,20 +509,6 @@
     });
   }
 
-  /* ---------- 纪念票与邮箱 ---------- */
-  function initAboutActions() {
-    document.getElementById('copyEmail').addEventListener('click', function () {
-      copyText(D.identity.email, '邮箱已复制：' + D.identity.email);
-      document.getElementById('copyStatus').textContent = '已复制 ' + D.identity.email;
-    });
-    document.getElementById('openTicket').addEventListener('click', function () {
-      document.getElementById('ticketModal').hidden = false;
-    });
-    document.querySelectorAll('[data-close="ticket"]').forEach(function (b) {
-      b.addEventListener('click', function () { document.getElementById('ticketModal').hidden = true; });
-    });
-  }
-
   /* ---------- 命令面板 + rumbling 彩蛋 ---------- */
   var cmdSelected = 0, cmdItems = [];
   function openCmd() {
@@ -553,10 +567,10 @@
     });
     document.addEventListener('keydown', function (e) {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); openCmd(); return; }
-      if (e.key === 'Escape') { closeCmd(); closeDirectory(); document.getElementById('ticketModal').hidden = true; document.getElementById('noteModal').hidden = true; cancelAnim(); applyScene(); return; }
+      if (e.key === 'Escape') { closeCmd(); closeDirectory(); document.getElementById('checkinModal').hidden = true; document.getElementById('noteModal').hidden = true; cancelAnim(); applyScene(); return; }
       if (activeIndex === 1) {
-        if (e.key === 'ArrowLeft') { window.Chapters.setFilm((window.Chapters.getFilm() - 1 + D.projects.length) % D.projects.length);  }
-        if (e.key === 'ArrowRight') { window.Chapters.setFilm((window.Chapters.getFilm() + 1) % D.projects.length);  }
+        if (e.key === 'ArrowLeft') { e.preventDefault(); window.Chapters.stepFilm(-1); }
+        if (e.key === 'ArrowRight') { e.preventDefault(); window.Chapters.stepFilm(1); }
       }
     });
   }
@@ -575,6 +589,7 @@
         heroWaves.resize(); heroWaves.render();
         syncHeroLoop();
         aboutWaves.resize(); aboutWaves.render();
+        if (window.Chapters) window.Chapters.layout();
         if (window.Chronicle) window.Chronicle.layout();
         applyScene();
       }, 160);
@@ -592,13 +607,12 @@
     var forceTier = parseInt(new URLSearchParams(location.search).get('tier'), 10);
     if (forceTier >= 0 && forceTier <= 2) flock.tier = forceTier;
     window.Chapters.init();
-    window.Ticket.init();
+    window.Summary.init();
     window.Notes.init();
     initDirectory();
     initDetails();
     initNav();
     initPointer();
-    initAboutActions();
     initCmd();
     // 支持 ?chapter=N 直接定位；?place= 兼容映射到整数章
     var qsBoot = new URLSearchParams(location.search);
@@ -626,7 +640,7 @@
     syncChapterModules(activeIndex);
     window.App = {
       toast: toast, rumbling: triggerRumbling, openCmd: openCmd, go: go,
-      flock: flock, waves: heroWaves, guide: null, notes: window.Notes,
+      flock: flock, waves: heroWaves, notes: window.Notes, chapters: window.Chapters, summary: window.Summary,
       getPlace: function () { return activeIndex; },
       getScene: function () { return { place: activeIndex, target: activeIndex, vel: 0, glideTo: false, chapter: activeIndex + 1, transitioning: !!trans }; },
       getFps: function () { return flock.getFps(); },

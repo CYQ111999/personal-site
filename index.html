@@ -84,12 +84,12 @@
   <div class="grain" aria-hidden="true"></div>
 
   <div class="chapter-bottom">
-    <div class="chapter-title-block" data-in="0.00,0.18" data-out="0.80,1.00">
+    <div class="chapter-title-block" data-in="0.16,0.34" data-out="0.80,1.00">
       <h1 class="chapter-title" id="ch1-title">偶然之鲸</h1>
       <p class="chapter-sub">A Whale by Chance</p>
       <button class="plus-btn" type="button" data-detail="hero" aria-label="展开第一章叙事">+</button>
     </div>
-    <div class="chapter-scroll" data-in="0.18,0.36">
+    <div class="chapter-scroll" data-in="0.36,0.56">
       <span>点击下方胶片选场景</span>
     </div>
     <div class="chapter-meta" data-in="0.24,0.42" data-out="0.80,1.00">
@@ -106,18 +106,18 @@
   </div>
 </section>
 
-<!-- ============ 02 放映室 ============ -->
+<!-- ============ 02 放映室：一页一帧，无缝胶卷切换 ============ -->
 <section class="chapter chapter-film" id="ch-2" data-num="02" aria-labelledby="ch2-title">
-  <div class="film-glow" aria-hidden="true" data-in="0.00,0.20" data-out="0.78,0.98"></div>
+  <div class="film-glow" aria-hidden="true"></div>
+  <canvas class="film-dust" id="filmDust" aria-hidden="true"></canvas>
   <div class="film-stage" id="filmStage">
-    <div class="film-index-rail" id="filmIndexRail" data-in="0.06,0.24" data-out="0.80,1.00" aria-label="10 个原创 GitHub 项目索引"></div>
-    <div class="film-strip" id="filmStrip" data-in="0.12,0.34" data-out="0.80,1.00"></div>
-    <div class="film-controls" data-in="0.20,0.42" data-out="0.80,1.00">
-      <button class="film-arrow" id="filmPrev" type="button" aria-label="上一帧">←</button>
-      <span class="film-index" id="filmIndex">01 / 10</span>
-      <button class="film-arrow" id="filmNext" type="button" aria-label="下一帧">→</button>
+    <div class="film-counter" data-in="0.02,0.20" aria-live="polite"><b id="filmIndex">01</b><i>/</i><span>10</span></div>
+    <div class="reel-viewport" id="reelViewport" aria-label="无缝胶卷，滚轮或左右键逐帧切换">
+      <div class="reel-track" id="reelTrack"></div>
+      <div class="film-gate" aria-hidden="true"></div>
     </div>
-    <aside class="film-detail" id="filmDetail" aria-live="polite" data-in="0.28,0.50" data-out="0.82,1.00"></aside>
+    <aside class="film-detail" id="filmDetail" aria-live="polite" data-in="0.26,0.48"></aside>
+    <p class="film-hint" data-in="0.40,0.58">滚轮 / 左右键 / 轻点邻帧 · 一帧一帧慢慢看</p>
   </div>
   <div class="chapter-bottom">
     <div class="chapter-title-block" data-in="0.06,0.26" data-out="0.82,1.00">
@@ -125,7 +125,6 @@
       <p class="chapter-sub">In the Projection Room</p>
       <button class="plus-btn" type="button" data-detail="film" aria-label="展开第二章说明">+</button>
     </div>
-    <div class="chapter-meta"><span class="chapter-hint">切换胶片帧</span><span class="chapter-counter"><b>02</b> <i class="rail"></i> 05</span></div>
   </div>
   <div class="detail-panel detail-film" id="detail-film" data-in="0.48,0.68" hidden>
     <button class="detail-close" type="button" aria-label="关闭">×</button>
@@ -135,7 +134,7 @@
   </div>
 </section>
 
-<!-- ============ 03 馆藏编年（仅本章的石膏浮雕墙 + 图片文字上下浮现时间轴） ============ -->
+<!-- ============ 03 馆藏编年：一页一成就，动态石膏浮雕 ============ -->
 <section class="chapter chapter-chronicle" id="ch-3" data-num="03" aria-labelledby="ch3-title">
   <div class="relief-wall" id="reliefWall" aria-hidden="true">
     <div class="relief-layer relief-light-c" id="reliefLightC"></div>
@@ -143,21 +142,23 @@
     <div class="relief-layer relief-light-r" id="reliefLightR"></div>
     <div class="relief-layer relief-lift" id="reliefLift"></div>
   </div>
-  <header class="chronicle-head" data-in="0.00,0.22">
+  <header class="chronicle-head" data-in="0.02,0.20">
     <p class="chronicle-eyebrow">CHRONICLE · 馆藏编年</p>
     <h2 class="chronicle-title" id="ch3-title">把日子压进石膏里</h2>
-    <p class="chronicle-sub">一面墙，九段从石膏里浮起的字与刻度。</p>
   </header>
-  <div class="chronicle-timeline" data-in="0.00,0.18">
-    <ol class="chronicle-list" id="chronicleList"></ol>
+  <div class="chronicle-counter" data-in="0.02,0.20" aria-live="polite"><b id="chronicleFocus">01</b><i>/</i><span>09</span></div>
+  <div class="chronicle-stage" id="chronicleStage">
+    <figure class="chronicle-plate" id="chroniclePlate">
+      <canvas id="reliefCanvas" aria-label="随光移动的石膏浮雕影像"></canvas>
+      <figcaption class="chronicle-plate-cap" id="chronicleCaption"></figcaption>
+    </figure>
+    <div class="chronicle-text" id="chronicleText">
+      <span class="chronicle-date" id="chronicleDate"></span>
+      <h3 class="chronicle-name" id="chronicleName"></h3>
+      <p class="chronicle-detail" id="chronicleDetail"></p>
+    </div>
   </div>
-  <p class="chronicle-note" data-in="0.30,0.50">上下浏览 · 文字在石膏墙上逐条浮现</p>
-  <nav class="chronicle-nav" id="chronicleNav" aria-label="章内浮雕浏览">
-    <button type="button" id="chroniclePrev" aria-label="上一条浮雕">↑</button>
-    <div class="chronicle-ticks" id="chronicleTicks" aria-label="浮雕条目刻度"></div>
-    <button type="button" id="chronicleNext" aria-label="下一条浮雕">↓</button>
-    <span class="chronicle-focus" id="chronicleFocus" aria-live="polite">01 / 09</span>
-  </nav>
+  <p class="chronicle-note" data-in="0.36,0.56">上下滚动或按 ↑↓ · 一件一件慢慢浮出石膏</p>
   <div class="chapter-bottom">
     <div class="chapter-title-block" data-in="0.06,0.28">
       <h2 class="chapter-title">馆藏编年</h2>
@@ -168,12 +169,12 @@
   <div class="detail-panel detail-chronicle" id="detail-chronicle" hidden>
     <button class="detail-close" type="button" aria-label="关闭">×</button>
     <p class="detail-eyebrow">03 / 馆藏编年</p>
-    <h3>浅灰石膏上的文字长史</h3>
-    <p>整面石膏墙上，纯文字浮雕带左上定向高光与右下柔和接触影；已核实的年份、奖项与项目错落浮现，只在光影里阅读，不放图片，不设跳转。</p>
+    <h3>一面会呼吸的石膏墙</h3>
+    <p>每页只压进一段经历与一张对应影像；侧光缓慢掠过，证书、仓库与文字的凹凸随光转动，不设跳转，也不一次摊开全部。</p>
   </div>
 </section>
 
-<!-- ============ 04 生活便签：纸张燃烧，读完即焚，下一张随机 ============ -->
+<!-- ============ 04 生活便签：点哪里烧哪里，图文为主 ============ -->
 <section class="chapter chapter-notes" id="ch-4" data-num="04" aria-labelledby="ch4-title">
   <div class="notes-desk" aria-hidden="true"></div>
   <div class="notes-stage" id="notesStage">
@@ -182,14 +183,16 @@
       <span class="notes-read" id="notesRead" aria-live="polite">已读 0 / 5</span>
     </div>
     <div class="note-sheet-wrap" id="noteSheetWrap">
-      <article class="note-sheet" id="noteSheet" role="button" tabindex="0" aria-label="点击燃烧这张便签，随机看下一张" aria-live="polite">
+      <article class="note-sheet" id="noteSheet" role="button" tabindex="0" aria-label="点击纸张任意位置点燃这一页，随机看下一张" aria-live="polite">
         <div class="note-tape" aria-hidden="true"></div>
-        <span class="note-burn-cue" aria-hidden="true">✦ 点纸点燃</span>
-        <p class="note-date" id="noteDate"></p>
-        <h3 class="note-title" id="noteTitle"></h3>
-        <div class="note-body" id="noteBody"></div>
+        <span class="note-ignite" id="noteIgnite" aria-hidden="true"></span>
         <figure class="note-photo" id="notePhoto" hidden><img id="noteImg" alt=""></figure>
-        <div class="note-foot"><span class="note-tag" id="noteTag"></span><span class="note-no" id="noteNo"></span></div>
+        <div class="note-caption" id="noteCaption">
+          <p class="note-date" id="noteDate"></p>
+          <h3 class="note-title" id="noteTitle"></h3>
+          <div class="note-body" id="noteBody"></div>
+          <div class="note-foot"><span class="note-tag" id="noteTag"></span><span class="note-no" id="noteNo"></span></div>
+        </div>
       </article>
       <canvas class="note-fire" id="noteFire" aria-hidden="true"></canvas>
     </div>
@@ -197,7 +200,7 @@
       <button class="note-add-btn" id="noteAdd" type="button">留一张便签 +</button>
       <button class="note-reset-btn" id="noteReset" type="button" hidden>重新叠一叠</button>
     </div>
-    <p class="notes-hint" id="notesHint">点一下纸卡点燃 · 读过的不会再出现 · 下一张随机 · 便签只存在本机浏览器</p>
+    <p class="notes-hint" id="notesHint">点纸上的任意位置起火 · 读过的不会再出现 · 下一张随机 · 便签只存在本机浏览器</p>
   </div>
   <div class="chapter-bottom">
     <div class="chapter-title-block" data-in="0.06,0.26">
@@ -209,13 +212,13 @@
   <div class="detail-panel detail-notes" id="detail-notes" hidden>
     <button class="detail-close" type="button" aria-label="关闭">×</button>
     <p class="detail-eyebrow">04 / 生活便签</p>
-    <h3>一页烧尽，才是下一页</h3>
-    <p>每次进入只随机抽一张没读过的便签；轻点纸卡，火从纸边不规则地烧进来，焦边、紫橙火舌与余烬一起吞掉文字与图片。读过的一页在本次访问里不会再出现，也没有回头键。你也可以上传一张图片、写下一段话，夹进这一叠纸里；内容只保存在本机浏览器，不上传服务器。</p>
+    <h3>点哪里，火就从哪里来</h3>
+    <p>点纸上的任意一点，焦边与紫橙火舌从那一处向四周漫开，把照片和字一起带走；读过的这一页在本次访问里不会再出现，也没有回头键。你也可以上传一张图片、写下一段话，夹进这叠纸里；内容只保存在本机浏览器。</p>
   </div>
 </section>
 
-<!-- ============ 05 关于我 ============ -->
-<section class="chapter chapter-about" id="ch-5" data-num="05" aria-labelledby="ch5-title">
+<!-- ============ 05 网页总结：客人序号 / 停留 / 便签 / 小花 / 打卡图 ============ -->
+<section class="chapter chapter-summary" id="ch-5" data-num="05" aria-labelledby="ch5-title">
   <canvas class="about-sea" id="aboutSea" aria-hidden="true"></canvas>
   <svg class="about-figure" viewBox="0 0 1440 260" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
     <path d="M0 260 L0 228 Q240 208 480 232 Q720 210 960 230 Q1200 208 1440 228 L1440 260 Z" fill="#071317" opacity="0.9"/>
@@ -224,85 +227,70 @@
       <path d="M-7 -36 Q0 -39 7 -36 L11 -10 Q10 4 8 18 L4 18 L2 3 L2 28 L-2 28 L-2 3 L-4 18 L-8 18 Q-10 4 -11 -10 Z"/>
     </g>
   </svg>
-  <div class="about-content">
-    <p class="about-eyebrow" data-in="0.02,0.16">AFTER THE CREDITS</p>
-    <h2 class="about-name" id="ch5-title" data-in="0.06,0.22">陈弈全</h2>
-    <p class="about-name-en" data-in="0.10,0.26">CHEN YIQUAN</p>
-    <p class="about-line" data-in="0.14,0.30">Go 后端 · 分布式系统 · Web API · AI 辅助工程 · 开源协作</p>
-    <div class="about-grid" data-in="0.18,0.36">
-      <div class="about-card">
-        <h3>教育背景</h3>
-        <p>西安邮电大学 · 软件工程（本科）</p>
-        <p class="muted">2025.09 — 2029.07</p>
-      </div>
-      <div class="about-card">
-        <h3>奖项</h3>
-        <ul id="awardList"></ul>
-      </div>
-      <div class="about-card">
-        <h3>写作与开源</h3>
-        <p>CSDN 技术博主，累计阅读量 5 万+，多次位列西安市作者周榜 TOP10。</p>
-        <p class="muted">10 个原创项目 · 28 stars（2026-12-30 复核）· 5 followers · 7 个上游 PR（3 已合并）</p>
-      </div>
+  <div class="summary-content">
+    <p class="summary-eyebrow" data-in="0.02,0.16">AFTER THE CREDITS · 观展回执</p>
+    <h2 class="summary-title" id="ch5-title" data-in="0.08,0.24">这一趟，留下了什么</h2>
+    <div class="summary-stats">
+      <div class="summary-stat" data-in="0.18,0.36"><span class="ss-label">你是第</span><b class="ss-num" id="sumVisitor">1</b><span class="ss-unit">位客人</span></div>
+      <div class="summary-stat" data-in="0.28,0.46"><span class="ss-label">已经逗留</span><b class="ss-num" id="sumTime">00:00</b></div>
+      <div class="summary-stat" data-in="0.38,0.56"><span class="ss-label">留下便签</span><b class="ss-num" id="sumNotes">0</b><span class="ss-unit">张</span></div>
     </div>
-    <div class="about-links" data-in="0.22,0.40">
-      <a class="about-btn" id="aboutGithub" href="https://github.com/CYQ111999" target="_blank" rel="noopener noreferrer">GitHub · CYQ111999 ↗</a>
-      <button class="about-btn" id="copyEmail" type="button" data-email="2028590195@qq.com">复制邮箱</button>
-      <button class="about-btn about-btn-ticket" id="openTicket" type="button">纪念票</button>
+    <p class="summary-footnote" data-in="0.44,0.62">没有后端、不必登录；访客序号与小花只记在这台设备的浏览器里。</p>
+    <div class="summary-like" data-in="0.52,0.72">
+      <p class="like-q" id="likeQuestion">喜欢这一趟偶然之鲸吗？</p>
+      <div class="flower-garden" id="flowerGarden" aria-label="小花花园"></div>
+      <button class="flower-btn" id="flowerBtn" type="button">
+        <svg class="flower-icon" viewBox="0 0 40 40" aria-hidden="true">
+          <g fill="currentColor">
+            <ellipse cx="20" cy="10" rx="4.6" ry="8"/>
+            <ellipse cx="20" cy="30" rx="4.6" ry="8"/>
+            <ellipse cx="10" cy="20" rx="8" ry="4.6"/>
+            <ellipse cx="30" cy="20" rx="8" ry="4.6"/>
+            <ellipse cx="13" cy="13" rx="4.4" ry="7" transform="rotate(-45 13 13)"/>
+            <ellipse cx="27" cy="27" rx="4.4" ry="7" transform="rotate(-45 27 27)"/>
+            <ellipse cx="27" cy="13" rx="4.4" ry="7" transform="rotate(45 27 13)"/>
+            <ellipse cx="13" cy="27" rx="4.4" ry="7" transform="rotate(45 13 27)"/>
+          </g>
+          <circle cx="20" cy="20" r="5" fill="#F4D3AD"/>
+        </svg>
+        <span id="flowerBtnText">留下一朵小花</span>
+      </button>
+      <p class="flower-count" id="flowerCount" aria-live="polite">本机已留下 0 朵小花</p>
     </div>
-    <p class="about-copy-status" id="copyStatus" aria-live="polite"></p>
+    <div class="summary-actions" data-in="0.64,0.84">
+      <button class="about-btn about-btn-checkin" id="checkinBtn" type="button">生成图片打卡 ↗</button>
+    </div>
   </div>
   <div class="chapter-bottom">
     <div class="chapter-title-block" data-in="0.10,0.30">
-      <h2 class="chapter-title">关于我</h2>
+      <h2 class="chapter-title">网页总结</h2>
       <p class="chapter-sub">After the Credits</p>
-      <button class="plus-btn" type="button" data-detail="about" aria-label="展开第五章说明">+</button>
+      <button class="plus-btn" type="button" data-detail="summary" aria-label="展开第五章说明">+</button>
     </div>
     <div class="chapter-meta"><span class="chapter-hint">片尾</span><span class="chapter-counter"><b>05</b> <i class="rail"></i> 05</span></div>
   </div>
-  <div class="detail-panel detail-about" id="detail-about" hidden>
+  <div class="detail-panel detail-summary" id="detail-summary" hidden>
     <button class="detail-close" type="button" aria-label="关闭">×</button>
-    <p class="detail-eyebrow">05 / 关于我</p>
-    <h3>陈弈全 / CHEN YIQUAN</h3>
-    <p>西安邮电大学软件工程本科；Go 后端与分布式系统工程实践，CSDN 技术博主，开源协作。</p>
+    <p class="detail-eyebrow">05 / 网页总结</p>
+    <h3>把这一次到访压成一张卡片</h3>
+    <p>你是本机第几位客人、停留了多久、夹进几张便签，都可以留一朵小花，再生成一张纯本地的打卡图片带走。所有数据只保存在当前浏览器，不上传。</p>
   </div>
 </section>
 </div><!-- /worldTrack -->
 </main>
 
-<!-- ============ 纪念票弹窗 ============ -->
-<div class="modal" id="ticketModal" hidden role="dialog" aria-modal="true" aria-labelledby="ticketModalTitle">
-  <div class="modal-backdrop" data-close="ticket"></div>
-  <div class="ticket-modal-box">
+<!-- ============ 打卡图预览弹窗 ============ -->
+<div class="modal" id="checkinModal" hidden role="dialog" aria-modal="true" aria-labelledby="checkinTitle">
+  <div class="modal-backdrop" data-close="checkin"></div>
+  <div class="checkin-modal-box">
     <div class="ticket-head">
-      <h2 id="ticketModalTitle">纪念票 · 偶然之鲸</h2>
-      <button class="modal-close" type="button" data-close="ticket" aria-label="关闭纪念票">×</button>
+      <h2 id="checkinTitle">观展打卡图</h2>
+      <button class="modal-close" type="button" data-close="checkin" aria-label="关闭">×</button>
     </div>
-    <div class="ticket-stub">
-      <div class="ticket-vertical">
-        <div class="ticket-vertical-title">偶然之鲸</div>
-        <div class="ticket-vertical-en">A WHALE BY CHANCE</div>
-      </div>
-      <div class="ticket-center">
-        <div class="ticket-thumb-wrap">
-          <canvas id="ticketThumb" width="640" height="360" aria-label="偶然之鲸红色鸟群缩略画面"></canvas>
-          <div class="ticket-thumb-caption">千万只飞鸟聚成一头鲸</div>
-        </div>
-        <div class="ticket-caption">陈弈全 · 个人展馆</div>
-        <div class="ticket-subline">由无数并发的消息与连接，汇聚成能够承受压力的系统。</div>
-      </div>
-      <div class="ticket-side">
-        <div class="ticket-side-block"><span>馆藏编号</span><b>AC-2026-0130</b></div>
-        <div class="ticket-side-block"><span>日期</span><b>2026.12.30</b></div>
-        <div class="ticket-side-block"><span>馆藏</span><b>10 仓库 · 28 stars</b></div>
-        <div class="ticket-stamp">已入馆</div>
-        <div class="ticket-barcode" aria-hidden="true"></div>
-        <div class="ticket-code">AC-2026-0130 · CYQ111999</div>
-      </div>
-    </div>
+    <canvas id="checkinPreview" width="1200" height="680" aria-label="观展打卡图片预览"></canvas>
     <div class="ticket-actions">
-      <span class="ticket-note">票面数据均来自公开可核实信息 · 纯本地生成</span>
-      <button class="ticket-save" id="ticketSave" type="button">保存票根</button>
+      <span class="ticket-note">纯本地 Canvas 生成，不上传服务器</span>
+      <button class="ticket-save" id="checkinSave" type="button">保存打卡图</button>
     </div>
   </div>
 </div>
@@ -363,7 +351,7 @@
     <button class="film-frame-btn" type="button" data-go="1" style="--chip:#1A1210" aria-label="02 放映室，In the Projection Room"><span class="ff-num">02</span><span class="ff-zh">放映室</span><span class="ff-en">In the Projection Room</span><i class="ff-chip" aria-hidden="true"></i></button>
     <button class="film-frame-btn" type="button" data-go="2" style="--chip:#E6E4DF" aria-label="03 馆藏编年，Chronicle in Plaster"><span class="ff-num">03</span><span class="ff-zh">馆藏编年</span><span class="ff-en">Chronicle in Plaster</span><i class="ff-chip" aria-hidden="true"></i></button>
     <button class="film-frame-btn" type="button" data-go="3" style="--chip:#E8DFD0" aria-label="04 生活便签，Notes in Ash"><span class="ff-num">04</span><span class="ff-zh">生活便签</span><span class="ff-en">Notes in Ash</span><i class="ff-chip" aria-hidden="true"></i></button>
-    <button class="film-frame-btn" type="button" data-go="4" style="--chip:#173841" aria-label="05 关于我，After the Credits"><span class="ff-num">05</span><span class="ff-zh">关于我</span><span class="ff-en">After the Credits</span><i class="ff-chip" aria-hidden="true"></i></button>
+    <button class="film-frame-btn" type="button" data-go="4" style="--chip:#173841" aria-label="05 网页总结，After the Credits"><span class="ff-num">05</span><span class="ff-zh">网页总结</span><span class="ff-en">After the Credits</span><i class="ff-chip" aria-hidden="true"></i></button>
   </div>
 </nav>
 
@@ -388,11 +376,11 @@
   </ul>
   <p>合计 28 stars（2026-12-30 GitHub API 复核），5 followers；向 4 个上游项目提交 7 个 PR，3 个已合并。</p>
   <h2>03 馆藏编年</h2>
-  <p>2025.09 入学西安邮电大学软件工程本科；2025 go- TCP 聊天室；2025-2026 学年校级三等奖学金；2026.04 蓝桥杯省级一等奖；2026.09 数学建模省级二等奖；2026 CSDN 累计阅读量 5 万+、西安市作者周榜 TOP10；2026.10—2026.11 IM-Server 三层架构与 k6 13,688 RPS / P99 7ms；2026.12.30 10 个原创项目合计 28 stars；7 个上游 PR 中 3 个已合并。</p>
+  <p>2025 西邮第七届 ACM 新生赛金奖；2025.09 入学西安邮电大学软件工程本科，2025-2026 学年校级三等奖学金与数模校赛三等奖；2025 go- TCP 聊天室；2026.04 蓝桥杯省级一等奖；2026.09 数学建模省级二等奖；2026 CSDN 累计阅读量 5 万+、西安市作者周榜 TOP10；2026.10—2026.11 IM-Server 三层架构与 k6 13,688 RPS / P99 7ms；2026.12.30 10 个原创项目合计 28 stars；7 个上游 PR 中 3 个已合并。每页一件，图文一一对应，影像为随光移动的石膏浮雕。</p>
   <h2>04 生活便签</h2>
-  <p>每次进入随机抽一张未读便签；轻点纸卡点燃，文字、图片与焦边一起消失，读过的本次不再出现，也没有返回。访客可以上传一张图片并写下一段话，内容只保存在本机浏览器。</p>
-  <h2>05 关于我</h2>
-  <p>陈弈全 / CHEN YIQUAN，西安邮电大学软件工程本科（2025.09—2029.07）。GitHub：https://github.com/CYQ111999；邮箱：2028590195@qq.com。</p>
+  <p>每次进入随机抽一张未读便签；点纸上任意位置起火，焦边、火舌与余烬从该点向四周漫开，照片与文字一起消失，读过的本次不再出现，也没有返回。访客可以上传一张图片并写下一段话，内容只保存在本机浏览器。</p>
+  <h2>05 网页总结</h2>
+  <p>显示本机访客序号、浏览时长、留下便签数；喜欢可以留下一朵小花，并生成纯本地的观展打卡图片。所有数据只保存在当前浏览器，不上传服务器。</p>
 </div>
 
 <script src="data.js"></script>
@@ -402,6 +390,7 @@
 <script src="js/chapters.js"></script>
 <script src="js/ticket.js"></script>
 <script src="js/notes.js"></script>
+<script src="js/summary.js"></script>
 <script src="js/app.js"></script>
 </body>
 </html>

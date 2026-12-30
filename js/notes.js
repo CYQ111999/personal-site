@@ -1,4 +1,4 @@
-/* 04 生活便签：纸张燃烧阅读、已读不回头、随机未读下一张、访客本地上传
+/* 04 生活便签：点哪里烧哪里，照片为主体，读完即焚、下一张随机、访客本地上传
  * 零外部依赖：内置纸样 + localStorage 访客便签 + sessionStorage 本次访问已读集合
  */
 (function () {
@@ -7,15 +7,15 @@
   var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   var UPLOAD_KEY = 'life_notes_uploads_v1';
   var SEEN_KEY = 'life_notes_seen_v1';
-  var BURN_MS = reduced ? 0 : 1350;
+  var BURN_MS = reduced ? 0 : 1650;
   var PTS = 128;
-  var MARGIN = 34;
+  var MARGIN = 40;
 
   var E = {};
   var ctx = null, dpr = 1, cw = 0, ch = 0;
   var uploads = [], seen = {}, current = null;
   var active = false, burning = false, raf = 0, t0 = 0;
-  var embers = [], seed = 1.7;
+  var embers = [], seed = 1.7, ignite = { x: 0, y: 0 };
   var toastFn = function (m) { if (window.App && window.App.toast) window.App.toast(m); };
 
   function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
@@ -62,6 +62,14 @@
     if (ctx) ctx.clearRect(0, 0, cw, ch);
     embers.length = 0;
   }
+  function setIgniteDot(x, y, show) {
+    if (!E.ignite) return;
+    E.ignite.style.opacity = show ? '1' : '0';
+    if (x != null) {
+      E.ignite.style.left = x.toFixed(1) + 'px';
+      E.ignite.style.top = y.toFixed(1) + 'px';
+    }
+  }
 
   function showNote(note, fresh) {
     current = note;
@@ -72,6 +80,7 @@
     E.sheet.classList.remove('is-ash', 'is-fresh');
     E.sheet.style.clipPath = '';
     E.sheet.style.filter = '';
+    setIgniteDot(null, null, false);
     clearFire();
     if (!note) {
       E.date.textContent = '';
@@ -80,15 +89,15 @@
       E.photo.hidden = true;
       E.tag.textContent = '灰烬';
       E.no.textContent = '';
-      E.sheet.setAttribute('aria-label','这一叠都读过了，重新叠一叠后再看');
+      E.sheet.setAttribute('aria-label', '这一叠都读过了，重新叠一叠后再看');
       E.reset.hidden = false;
       E.hint.textContent = '本次访问已无未读便签 · 重新叠纸后仍是随机顺序';
       E.sheet.classList.add('is-ash');
       return;
     }
-    E.sheet.setAttribute('aria-label', '点击燃烧便签「' + (note.title || '无题') + '」，随机看下一张');
+    E.sheet.setAttribute('aria-label', '点击纸张任意位置点燃便签「' + (note.title || '无题') + '」，随机看下一张');
     E.reset.hidden = true;
-    E.hint.textContent = '点一下纸卡点燃 · 读过的不会再出现 · 下一张随机 · 便签只存在本机浏览器';
+    E.hint.textContent = '点纸上的任意位置起火 · 读过的不会再出现 · 下一张随机 · 便签只存在本机浏览器';
     E.date.textContent = note.date || '随手记';
     E.title.textContent = note.title || '无题';
     E.body.innerHTML = '';
@@ -113,65 +122,65 @@
     showNote(list.length ? pickRandom(list) : null, fresh);
   }
 
-  /* ---------- 不规则烧纸轮廓 + 紫橙火舌 + 余烬灰屑 ---------- */
+  /* ---------- 以点击点为圆心的不规则燃烧前沿 ---------- */
   function contourAt(p, t) {
-    var wrap = E.wrap.getBoundingClientRect();
-    var w = wrap.width, h = wrap.height, cx = w / 2, cy = h / 2;
+    var rect = E.sheet.getBoundingClientRect();
+    var w = Math.max(1, rect.width), h = Math.max(1, rect.height);
+    var ox = clamp(ignite.x, 0, w), oy = clamp(ignite.y, 0, h);
     var pts = new Array(PTS);
     for (var i = 0; i < PTS; i++) {
       var a = i / PTS * Math.PI * 2;
       var ca = Math.cos(a), sa = Math.sin(a);
-      var rx = Math.abs(ca) < 1e-4 ? 1e9 : (w / 2) / Math.abs(ca);
-      var ry = Math.abs(sa) < 1e-4 ? 1e9 : (h / 2) / Math.abs(sa);
-      var R = Math.min(rx, ry);
-      var f = 0.86 + 0.14 * Math.sin(3 * a + seed) + 0.09 * Math.sin(7 * a + seed * 1.9)
-        + 0.055 * Math.sin(13 * a - seed * 2.4) + 0.03 * Math.sin(21 * a + t * 8);
-      var r = Math.max(0, R * (1 - p * 1.22 * clamp(f, 0.52, 1.16)));
-      pts[i] = { x: cx + ca * r, y: cy + sa * r, a: a, r: r };
+      var tx = ca > 1e-4 ? (w - ox) / ca : (ca < -1e-4 ? -ox / ca : 1e9);
+      var ty = sa > 1e-4 ? (h - oy) / sa : (sa < -1e-4 ? -oy / sa : 1e9);
+      var edge = Math.min(tx, ty);
+      if (edge < 0) edge = 0;
+      var R = edge + 14;
+      var f = 0.94 + 0.075 * Math.sin(5 * a + seed) + 0.055 * Math.sin(11 * a - seed * 1.4 + t * 2.8)
+        + 0.03 * Math.sin(19 * a + t * 6.2);
+      var r = R * Math.min(1.14, p * 1.32 * clamp(f, 0.82, 1.08));
+      pts[i] = { x: ox + ca * r, y: oy + sa * r, a: a, r: r, edge: R };
     }
-    return pts;
+    return { pts: pts, w: w, h: h, ox: ox, oy: oy };
   }
   function drawFrame(now) {
     raf = 0;
     if (!burning) return;
     var p = clamp((now - t0) / BURN_MS, 0, 1);
     var t = (now - t0) / 1000;
-    var pts = contourAt(p, t);
+    var C = contourAt(p, t), pts = C.pts, w = C.w, h = C.h;
     var clip = [];
     for (var i = 0; i < PTS; i++) {
-      clip.push((pts[i].x / (cw - MARGIN * 2) * 100).toFixed(2) + '% ' +
-        (pts[i].y / (ch - MARGIN * 2) * 100).toFixed(2) + '%');
+      clip.push((pts[i].x / w * 100).toFixed(2) + '% ' + (pts[i].y / h * 100).toFixed(2) + '%');
     }
     E.sheet.style.clipPath = 'polygon(' + clip.join(',') + ')';
-    E.sheet.style.filter = 'sepia(' + (p * 0.35).toFixed(2) + ') brightness(' + (1 - p * 0.28).toFixed(2) + ')';
+    E.sheet.style.filter = 'sepia(' + (p * 0.38).toFixed(2) + ') brightness(' + (1 - p * 0.26).toFixed(2) + ')';
 
     ctx.clearRect(0, 0, cw, ch);
     ctx.save();
     ctx.translate(MARGIN, MARGIN);
-    // 焦黑外缘与炽热橙红内线
     ctx.beginPath();
     for (var k = 0; k < PTS; k++) { if (k === 0) ctx.moveTo(pts[k].x, pts[k].y); else ctx.lineTo(pts[k].x, pts[k].y); }
     ctx.closePath();
     ctx.lineJoin = 'round';
-    ctx.strokeStyle = 'rgba(38,20,14,' + (0.72 * Math.sin(Math.PI * clamp(p * 1.1, 0, 1))).toFixed(3) + ')';
-    ctx.lineWidth = 9;
+    ctx.strokeStyle = 'rgba(36,18,12,' + (0.74 * Math.sin(Math.PI * clamp(p * 1.1, 0, 1))).toFixed(3) + ')';
+    ctx.lineWidth = 10;
     ctx.stroke();
     ctx.shadowColor = 'rgba(255,116,36,.85)';
-    ctx.shadowBlur = 14;
-    ctx.strokeStyle = 'rgba(255,138,44,' + (0.92 * (1 - p * 0.35)).toFixed(3) + ')';
-    ctx.lineWidth = 2.8;
+    ctx.shadowBlur = 15;
+    ctx.strokeStyle = 'rgba(255,142,46,' + (0.94 * (1 - p * 0.34)).toFixed(3) + ')';
+    ctx.lineWidth = 3;
     ctx.stroke();
     ctx.shadowBlur = 0;
 
-    // 紫橙火舌（参考烧纸边缘的蓝紫色火焰）
-    var intensity = Math.sin(Math.PI * clamp(p * 1.06, 0, 1));
+    var intensity = Math.sin(Math.PI * clamp(p * 1.04, 0, 1));
     if (intensity > 0.04) {
       ctx.globalCompositeOperation = 'lighter';
-      for (var j = 0; j < PTS; j += 3) {
+      for (var j = 0; j < PTS; j += 2) {
         var q = pts[j];
-        if (q.r < 3) continue;
+        if (q.r > q.edge + 10) continue;
         var flick = 0.6 + 0.4 * Math.sin(t * 19 + j * 1.7 + seed);
-        var len = (11 + 23 * flick) * intensity;
+        var len = (12 + 25 * flick) * intensity;
         var nx = Math.cos(q.a), ny = Math.sin(q.a);
         var tx = -ny, ty = nx;
         var wid = 5 + 4 * flick;
@@ -179,20 +188,18 @@
         var x1 = x0 + nx * len + tx * Math.sin(j * 2.3 + t * 11) * 6;
         var y1 = y0 + ny * len + ty * Math.sin(j * 2.3 + t * 11) * 6;
         var g = ctx.createLinearGradient(x0, y0, x1, y1);
-        g.addColorStop(0, 'rgba(255,148,52,' + (0.62 * intensity).toFixed(3) + ')');
-        g.addColorStop(0.42, 'rgba(190,92,255,' + (0.42 * intensity).toFixed(3) + ')');
+        g.addColorStop(0, 'rgba(255,152,56,' + (0.64 * intensity).toFixed(3) + ')');
+        g.addColorStop(0.42, 'rgba(186,92,255,' + (0.44 * intensity).toFixed(3) + ')');
         g.addColorStop(1, 'rgba(124,76,240,0)');
         ctx.fillStyle = g;
-        // 外层柔光紫晕
         ctx.beginPath();
         ctx.moveTo(x0 - tx * wid * 1.9, y0 - ty * wid * 1.9);
         ctx.quadraticCurveTo((x0 + x1) / 2 - tx * wid * 0.8, (y0 + y1) / 2 - ty * wid * 0.8, x1, y1);
         ctx.quadraticCurveTo((x0 + x1) / 2 + tx * wid * 0.8, (y0 + y1) / 2 + ty * wid * 0.8, x0 + tx * wid * 1.9, y0 + ty * wid * 1.9);
         ctx.closePath();
         ctx.fill();
-        // 内层亮焰
-        var g2 = ctx.createLinearGradient(x0, y0, x1 * 0.86 + x0 * 0.14, y1 * 0.86 + y0 * 0.14);
-        g2.addColorStop(0, 'rgba(255,176,76,' + (0.72 * intensity).toFixed(3) + ')');
+        var g2 = ctx.createLinearGradient(x0, y0, x0 + (x1 - x0) * 0.86, y0 + (y1 - y0) * 0.86);
+        g2.addColorStop(0, 'rgba(255,180,80,' + (0.74 * intensity).toFixed(3) + ')');
         g2.addColorStop(0.5, 'rgba(168,96,255,' + (0.36 * intensity).toFixed(3) + ')');
         g2.addColorStop(1, 'rgba(124,76,240,0)');
         ctx.fillStyle = g2;
@@ -204,10 +211,9 @@
         ctx.fill();
       }
       ctx.globalCompositeOperation = 'source-over';
-      // 生成余烬与灰屑
       for (var s = 0; s < 4; s++) {
         var idx = Math.floor(Math.random() * PTS), e = pts[idx];
-        if (e.r < 2) continue;
+        if (e.r > e.edge + 10) continue;
         embers.push({
           x: e.x, y: e.y, vx: (Math.random() - 0.35) * 46, vy: -30 - Math.random() * 85,
           life: 0.55 + Math.random() * 0.75, age: 0, r: 0.9 + Math.random() * 2.0,
@@ -247,11 +253,21 @@
     E.sheet.classList.remove('is-burning');
     E.sheet.style.clipPath = '';
     E.sheet.style.filter = '';
+    setIgniteDot(null, null, false);
     clearFire();
   }
-  function burn() {
+  function burn(evt) {
     if (!active || burning || !current) return;
     if (reduced) { pickAndShow(false); return; }
+    var rect = E.sheet.getBoundingClientRect();
+    if (evt && typeof evt.clientX === 'number') {
+      ignite.x = clamp(evt.clientX - rect.left, 0, rect.width);
+      ignite.y = clamp(evt.clientY - rect.top, 0, rect.height);
+    } else {
+      ignite.x = rect.width / 2;
+      ignite.y = rect.height / 2;
+    }
+    setIgniteDot(null, null, false);
     burning = true;
     E.sheet.classList.add('is-burning');
     t0 = performance.now();
@@ -323,6 +339,7 @@
       wrap: document.getElementById('noteSheetWrap'),
       sheet: document.getElementById('noteSheet'),
       fire: document.getElementById('noteFire'),
+      ignite: document.getElementById('noteIgnite'),
       date: document.getElementById('noteDate'),
       title: document.getElementById('noteTitle'),
       body: document.getElementById('noteBody'),
@@ -344,9 +361,15 @@
     };
     if (!E.sheet) return;
     load();
-    E.sheet.addEventListener('click', function () {
-      if (!E.sheet.classList.contains('is-ash')) burn();
+    E.sheet.addEventListener('click', function (e) {
+      if (!E.sheet.classList.contains('is-ash')) burn(e);
     });
+    E.sheet.addEventListener('pointermove', function (e) {
+      if (burning || E.sheet.classList.contains('is-ash')) { setIgniteDot(null, null, false); return; }
+      var r = E.sheet.getBoundingClientRect();
+      setIgniteDot(e.clientX - r.left, e.clientY - r.top, true);
+    }, { passive: true });
+    E.sheet.addEventListener('pointerleave', function () { setIgniteDot(null, null, false); });
     E.sheet.addEventListener('keydown', function (e) {
       if ((e.key === 'Enter' || e.key === ' ') && !E.sheet.classList.contains('is-ash')) {
         e.preventDefault(); burn();
@@ -377,6 +400,7 @@
     state: function () {
       var all = pool();
       return { active: active, burning: burning, currentId: current ? current.id : null,
+        ignite: { x: Math.round(ignite.x), y: Math.round(ignite.y) },
         total: all.length, readCount: all.filter(function (n) { return !!seen[n.id]; }).length,
         unseenCount: unseen().length, uploads: uploads.length, seenIds: Object.keys(seen) };
     },
