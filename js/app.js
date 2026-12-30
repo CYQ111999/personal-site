@@ -6,7 +6,6 @@
   var isMobile = window.innerWidth <= 700 || /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
   var paused = false;
   var flock, heroWaves, aboutWaves, nightSky;
-  var activeChapter = 1;
   var toastTimer = 0;
 
   function toast(msg) {
@@ -260,258 +259,224 @@
     hero.addEventListener('pointerup', function (e) { if (e.pointerType === 'touch') { inRange = false; rangeChangedAt = performance.now(); flock.clearMouse(); } });
   }
 
-  /* ---------- 连续空间长卷：place ∈ [0,5]，惯性漫游（单一 rAF） ---------- */
+  /* ---------- 离散整数翻页：activeIndex ∈ [0,5] + 胶片帧替换过场 ---------- */
   var LAST = 5;
   var CHAPTER_COLORS = ['#B40B0A', '#EFECE1', '#0A1629', '#1A1210', '#E6E4DF', '#173841'];
   var NAV_COLORS = ['#F7EFEA', '#2A2621', '#F7EFEA', '#F7EFEA', '#2A2621', '#F7EFEA'];
-  function clamp01(v) { return v < 0 ? 0 : v > 1 ? 1 : v; }
-  function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
-  function smooth(t) { t = clamp01(t); return t * t * (3 - 2 * t); }
-  function easeOut(t) { return 1 - Math.pow(1 - clamp01(t), 3); }
-  function mix(a, b, t) { return a + (b - a) * t; }
-  function hex2rgb(h) { return [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)]; }
-  function mixHex(a, b, t) {
-    var ca = hex2rgb(a), cb = hex2rgb(b);
-    return 'rgb(' + Math.round(ca[0] + (cb[0] - ca[0]) * t) + ',' + Math.round(ca[1] + (cb[1] - ca[1]) * t) + ',' + Math.round(ca[2] + (cb[2] - ca[2]) * t) + ')';
-  }
-  var place = 0, target = 0, vel = 0, glideTo = false, scrub = null;
-  var sceneRaf = 0, sceneLast = 0, lastScrubX = 0, lastScrubT = 0, justDragged = false;
+  var NAV_BG_RGB = [[8,6,10],[239,236,225],[8,6,10],[8,6,10],[239,236,225],[8,6,10]];
+  var FRAME_MS = reduced ? 0 : 620;      // 胶片帧替换时长
+  var COLOR_MS = reduced ? 0 : 800;      // 背景与导航色插值时长
+  var FRAME_SLIDE = 8.5;                 // 侧滑幅度（%）
+  var clamp01 = function (v) { return v < 0 ? 0 : v > 1 ? 1 : v; };
+  var clamp = function (v, a, b) { return v < a ? a : v > b ? b : v; };
+  var smooth = function (t) { t = clamp01(t); return t * t * (3 - 2 * t); };
+  var easeOut = function (t) { return 1 - Math.pow(1 - clamp01(t), 3); };
+  var hex2rgb = function (h) { return [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)]; };
+  function rgbStr(c, a) { return 'rgba(' + Math.round(c[0]) + ',' + Math.round(c[1]) + ',' + Math.round(c[2]) + ',' + a + ')'; }
+  function lerpRgb(a, b, t) { return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]; }
+
+  var activeIndex = 0;
+  var trans = null, colorAnim = null, animRaf = 0;
+  var curColor = hex2rgb(CHAPTER_COLORS[0]);
+  var curInk = hex2rgb(NAV_COLORS[0]);
+  var curBg = NAV_BG_RGB[0].slice();
   var chapterEls = D.chapters.map(function (c) { return document.getElementById(c.id); });
-  chapterEls.forEach(function (el, i) { if (el) el.style.setProperty('--idx', String(i)); });
-  var inEls = chapterEls.map(function (el) { return Array.prototype.slice.call(el.querySelectorAll('[data-in]')); });
+  chapterEls.forEach(function (el) {
+    if (!el) return;
+    Array.prototype.forEach.call(el.querySelectorAll('[data-in]'), function (node) {
+      var k = parseFloat(String(node.dataset.in).split(',')[0]);
+      node.style.setProperty('--in-delay', (isFinite(k) ? clamp(k / 0.5, 0, 1) * 0.42 : 0).toFixed(3));
+    });
+  });
   var filmbar = document.getElementById('filmbar');
-  var filmMarks = Array.prototype.slice.call(document.querySelectorAll('#filmbarMarks button'));
+  var filmFrames = Array.prototype.slice.call(document.querySelectorAll('#filmbarFrames .film-frame-btn'));
+  var frameWipe = document.getElementById('frameWipe');
   var topNav = document.getElementById('topNav');
 
   function dialogOpen() {
     return !document.getElementById('directory').hidden || !document.getElementById('cmdModal').hidden || !document.getElementById('ticketModal').hidden;
   }
+  function setChapterClasses() {
+    for (var i = 0; i < chapterEls.length; i++) {
+      var el = chapterEls[i];
+      el.classList.toggle('is-active', i === activeIndex);
+      el.style.removeProperty('--slide-x');
+      el.style.removeProperty('--expo');
+      el.style.opacity = '';
+      if (i !== activeIndex) el.classList.remove('is-leaving', 'is-entering', 'is-frames', 'is-entered');
+    }
+  }
+  function playEntrance(idx) {
+    var el = chapterEls[idx];
+    if (!el) return;
+    el.classList.remove('is-entered');
+    void el.offsetWidth;
+    requestAnimationFrame(function () { el.classList.add('is-entered'); });
+  }
   function applyScene() {
-    var nearest = Math.round(clamp(place, 0, LAST));
-    var ci = Math.min(LAST - 1, Math.max(0, Math.floor(clamp(place, 0, LAST))));
-    var bt = smooth(place - ci);
-    var rootStyle = document.documentElement.style;
-    rootStyle.setProperty('--world-color', mixHex(CHAPTER_COLORS[ci], CHAPTER_COLORS[ci + 1], bt));
-    rootStyle.setProperty('--nav-ink', mixHex(NAV_COLORS[ci], NAV_COLORS[ci + 1], bt));
-    rootStyle.setProperty('--hero-edge', reduced ? '0' : smooth(clamp01(place / 0.62)).toFixed(3));
-    rootStyle.setProperty('--place', place.toFixed(4));
+    var rs = document.documentElement.style;
+    curColor = hex2rgb(CHAPTER_COLORS[activeIndex]);
+    curInk = hex2rgb(NAV_COLORS[activeIndex]);
+    curBg = NAV_BG_RGB[activeIndex].slice();
+    rs.setProperty('--world-color', rgbStr(curColor, 1));
+    rs.setProperty('--nav-ink', rgbStr(curInk, 1));
+    rs.setProperty('--nav-bg', rgbStr(curBg, .46));
+    rs.setProperty('--hero-edge', '0');
+    rs.setProperty('--place', String(activeIndex));
 
-    // 鸟群 morph 随长卷第一段滑出进度连续变化（仅改映射曲线，不触碰 flock.js 主体）
-    var heroP = reduced ? Math.min(1.1, place) : clamp01(place / 0.92) * 1.1;
-    flock.setScroll(heroP);
+    // 01 章：仅 activeIndex===0 渲染并运行 flock / heroWaves；返回时 setScroll(0) 完整复原
+    var ch1On = activeIndex === 0;
+    if (ch1On) flock.setScroll(0);
+    else flock.clearMouse();
+    flock.setVisible(ch1On); heroWaves.setVisible(ch1On);
     syncHeroLoop();
 
-    var ch1On = place < 1.12;
-    flock.setVisible(ch1On); heroWaves.setVisible(ch1On);
-    var ch3On = place > 1.40 && place < 3.45;
+    var ch3On = activeIndex === 2;
     nightSky.setVisible(ch3On); window.Chapters.setNightVisibility(ch3On);
-    aboutWaves.setVisible(place > 4.45);
+    aboutWaves.setVisible(activeIndex === 5);
+    window.Chapters.setSketchProgress(activeIndex === 1 ? 1 : 0.12);
 
-    var p2 = reduced ? 1 : clamp01(0.74 - Math.abs(place - 1) * 1.2);
-    window.Chapters.setSketchProgress(Math.max(0.12, Math.min(1, 0.12 + easeOut(clamp01((p2 - 0.08) / 0.58)) * 0.88)));
-
-    // 六段并列于长卷：不做 opacity 交叉淡入淡出，仅极轻景深与元素级错峰
-    var moving = Math.abs(vel) > 0.002 || !!glideTo;
-    for (var i = 0; i < D.chapters.length; i++) {
-      var ad = Math.abs(place - i);
-      var el = chapterEls[i];
-      el.style.setProperty('--local', (place - i).toFixed(4));
-      el.style.setProperty('--walk-dim', (moving && !reduced ? Math.min(0.10, ad * 0.05) : 0).toFixed(3));
-      el.style.setProperty('--cam-blur', (moving && !reduced ? Math.min(0.5, Math.abs(vel) * 16) : 0).toFixed(2) + 'px');
-
-      var p = reduced ? 1 : clamp01(0.95 - ad * 0.85);
-      var q = reduced ? 0 : clamp01(ad * 1.6);
-      var els = inEls[i];
-      for (var j = 0; j < els.length; j++) {
-        var node = els[j];
-        var ia = node.dataset.in.split(','), v = easeOut(clamp01((p - (+ia[0])) / Math.max(0.001, (+ia[1]) - (+ia[0]))));
-        var dy = (1 - v) * 28, sc = 0.985 + v * 0.015;
-        if (node.dataset.out) {
-          var oa = node.dataset.out.split(',');
-          var fo = 1 - easeOut(clamp01((q - (+oa[0])) / Math.max(0.001, (+oa[1]) - (+oa[0]))));
-          v *= fo; dy -= (1 - fo) * 26;
-        }
-        node.style.setProperty('--in-op', v.toFixed(3));
-        node.style.setProperty('--in-y', dy.toFixed(1) + 'px');
-        node.style.setProperty('--in-sc', sc.toFixed(4));
-      }
-    }
-
-    // 第 05 章：图片 + 文字上下浮现由本章连续进度 local 驱动（仅在 #ch-5 内生效）
-    if (window.Chronicle && window.Chronicle.update) window.Chronicle.update(place - 4);
-    if (nearest + 1 !== activeChapter) {
-      activeChapter = nearest + 1;
-      document.body.dataset.chapter = String(activeChapter);
-      filmMarks.forEach(function (b, k) { if (k === nearest) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current'); });
-      document.querySelectorAll('.chapter-counter .rail').forEach(function (r) { r.style.setProperty('--ch-rail', (nearest / LAST * 100) + '%'); });
-      if (window.Guide) {
-        window.Guide.setChapter(activeChapter);
-        window.Guide.notify('chapter', { chapter: activeChapter, progress: clamp01(0.5 + (place - nearest)) });
-      }
-    }
-    filmbar.style.setProperty('--cursor', (clamp(place, 0, LAST) / LAST * 100).toFixed(2) + '%');
+    document.body.dataset.chapter = String(activeIndex + 1);
+    filmFrames.forEach(function (b, k) {
+      if (k === activeIndex) b.setAttribute('aria-current', 'step');
+      else b.removeAttribute('aria-current');
+    });
+    filmbar.style.setProperty('--cursor', String(activeIndex));
     topNav.style.opacity = '1';
     filmbar.style.opacity = '1';
+    if (window.Guide) {
+      window.Guide.setChapter(activeIndex + 1);
+      window.Guide.notify('chapter', { chapter: activeIndex + 1, progress: 0.5 });
+    }
+    if (!trans) setChapterClasses();
   }
 
-  function scheduleScene() { if (!sceneRaf) sceneRaf = requestAnimationFrame(drawScene); }
-  function drawScene(ms) {
-    sceneRaf = 0;
-    if (!sceneLast) sceneLast = ms;
-    var dt = Math.min(0.05, Math.max(0.008, (ms - sceneLast) / 1000));
-    sceneLast = ms;
-    var stepK = dt * 60, busy = false;
-    if (!scrub && !reduced && !dialogOpen()) {
-      if (glideTo) {
-        var diff = target - place;
-        vel += diff * 0.0028 * stepK;
-        vel *= Math.pow(0.935, stepK);
-        vel = clamp(vel, -0.048, 0.048);
-        place = clamp(place + vel * stepK, 0, LAST);
-        if (Math.abs(diff) < 0.002 && Math.abs(vel) < 0.0008) {
-          place = target; vel = 0; glideTo = false;
-        } else busy = true;
-      } else if (Math.abs(vel) > 0.00012) {
-        vel *= Math.pow(0.93, stepK);
-        place += vel * stepK;
-        if (place < 0) { place = 0; vel = -vel * 0.35; }
-        if (place > LAST) { place = LAST; vel = -vel * 0.35; }
-        // 靠近整幕时轻吸附，不强制跳转
-        if (Math.abs(vel) < 0.0016) {
-          var nr = Math.round(place);
-          if (Math.abs(place - nr) < 0.16) vel += (nr - place) * 0.0014 * stepK;
-        }
-        busy = true;
-      }
+  function scheduleAnim() { if (!animRaf) animRaf = requestAnimationFrame(tickAnim); }
+  function finishFrame() {
+    if (!trans) return;
+    var to = trans.to, from = trans.from;
+    var outEl = chapterEls[from], inEl = chapterEls[to];
+    if (outEl) {
+      outEl.classList.remove('is-leaving', 'is-frames', 'is-entered');
+      outEl.style.opacity = '';
+      outEl.style.removeProperty('--slide-x');
+      outEl.style.removeProperty('--expo');
     }
-    applyScene();
-    if (busy || scrub) scheduleScene();
+    if (inEl) {
+      inEl.classList.remove('is-entering', 'is-frames');
+      inEl.classList.add('is-active');
+      inEl.style.opacity = '';
+      inEl.style.removeProperty('--slide-x');
+      inEl.style.removeProperty('--expo');
+    }
+    frameWipe.classList.remove('is-active');
+    filmbar.classList.remove('is-turning');
+    frameWipe.style.removeProperty('--frame-tone');
+    playEntrance(to);
+    if (window.Chronicle) { if (to === 4) window.Chronicle.enter(); else window.Chronicle.reset(); }
+    trans = null;
   }
-  function cancelAnim() { glideTo = false; vel = 0; target = place; }
-  function go(to, rapid) {
-    to = Math.round(clamp(to, 0, LAST));
-    if (dialogOpen()) return;
-    target = to;
-    if (reduced) { place = to; vel = 0; glideTo = false; applyScene(); return; }
-    glideTo = true;
-    vel = clamp((to - place) * 0.03, -0.042, 0.042);
-    scheduleScene();
+  function finishColors() {
+    if (!colorAnim) return;
+    curColor = colorAnim.toC.slice(); curInk = colorAnim.toI.slice(); curBg = colorAnim.toB.slice();
+    var rs = document.documentElement.style;
+    rs.setProperty('--world-color', rgbStr(curColor, 1));
+    rs.setProperty('--nav-ink', rgbStr(curInk, 1));
+    rs.setProperty('--nav-bg', rgbStr(curBg, .46));
+    colorAnim = null;
+  }
+  function tickAnim(now) {
+    animRaf = 0;
+    if (trans) {
+      var el = now - trans.t0, p = clamp01(el / FRAME_MS);
+      var sm = smooth(p), eo = easeOut(p), dir = trans.dir;
+      var outEl = chapterEls[trans.from], inEl = chapterEls[trans.to];
+      if (outEl) {
+        outEl.style.setProperty('--slide-x', (-dir * FRAME_SLIDE * sm).toFixed(2) + '%');
+        outEl.style.opacity = (1 - sm).toFixed(3);
+        outEl.style.setProperty('--expo', (Math.sin(Math.PI * p) * .32).toFixed(3));
+      }
+      if (inEl) {
+        inEl.style.setProperty('--slide-x', (dir * FRAME_SLIDE * (1 - eo)).toFixed(2) + '%');
+        inEl.style.opacity = sm.toFixed(3);
+        inEl.style.setProperty('--expo', (Math.sin(Math.PI * p) * .22).toFixed(3));
+      }
+      frameWipe.style.setProperty('--frame-tone', (Math.sin(Math.PI * clamp01(el / 520)) * .55).toFixed(3));
+      if (p >= 1) finishFrame();
+    }
+    if (colorAnim) {
+      var cp = smooth(clamp01((now - colorAnim.t0) / COLOR_MS));
+      curColor = lerpRgb(colorAnim.fromC, colorAnim.toC, cp);
+      curInk = lerpRgb(colorAnim.fromI, colorAnim.toI, cp);
+      curBg = lerpRgb(colorAnim.fromB, colorAnim.toB, cp);
+      var rs = document.documentElement.style;
+      rs.setProperty('--world-color', rgbStr(curColor, 1));
+      rs.setProperty('--nav-ink', rgbStr(curInk, 1));
+      rs.setProperty('--nav-bg', rgbStr(curBg, .46));
+      if (cp >= 1) finishColors();
+    }
+    if (trans || colorAnim) scheduleAnim();
+  }
+  function cancelAnim() { finishFrame(); finishColors(); }
+  function go(idx, rapid) {
+    idx = Math.round(clamp(idx, 0, LAST));
+    if (dialogOpen() || trans) return;      // 过场期间锁输入防连点错乱
+    if (idx === activeIndex) return;
+    var from = activeIndex, dir = idx > from ? 1 : -1;
+    activeIndex = idx;
+    if (reduced) {
+      applyScene(); setChapterClasses(); playEntrance(idx);
+      if (window.Chronicle) { if (idx === 4) window.Chronicle.enter(); else window.Chronicle.reset(); }
+      return;
+    }
+    trans = { from: from, to: idx, dir: dir, t0: performance.now() };
+    colorAnim = { t0: performance.now(), fromC: curColor.slice(), toC: hex2rgb(CHAPTER_COLORS[idx]),
+      fromI: curInk.slice(), toI: hex2rgb(NAV_COLORS[idx]), fromB: curBg.slice(), toB: NAV_BG_RGB[idx].slice() };
+    applyScene();
+    var outEl = chapterEls[from], inEl = chapterEls[idx];
+    if (outEl) { outEl.classList.remove('is-active', 'is-entered'); outEl.classList.add('is-leaving', 'is-frames'); outEl.style.opacity = '1'; }
+    if (inEl) { inEl.classList.remove('is-active', 'is-entered'); inEl.classList.add('is-entering', 'is-frames'); inEl.style.opacity = '0'; }
+    frameWipe.classList.add('is-active');
+    frameWipe.style.setProperty('--frame-tone', dir > 0 ? '.42' : '.58');
+    filmbar.classList.add('is-turning');
+    scheduleAnim();
   }
   function gotoChapter(id) {
     var idx = parseInt(String(id).replace('ch-', ''), 10) - 1;
     if (idx >= 0 && idx <= LAST) go(idx, true);
   }
   function step(dir) {
-    var n = target + dir;
-    if (n > LAST) n = 0;       // 06 再前进 → 长卷平滑滑回 01
+    var n = activeIndex + dir;
+    if (n > LAST) n = 0;       // 06 再前进 → 01
     else if (n < 0) n = LAST;
     go(n);
   }
 
-  function updateRail() {
-    var bar = filmbar.getBoundingClientRect();
-    var a = filmMarks[0].getBoundingClientRect(), b = filmMarks[LAST].getBoundingClientRect();
-    if (!bar.width) return;
-    filmbar.style.setProperty('--rail-left', (a.left + a.width / 2 - bar.left).toFixed(1) + 'px');
-    filmbar.style.setProperty('--rail-right', (bar.right - (b.left + b.width / 2)).toFixed(1) + 'px');
-  }
-  function filmVal(x) {
-    var a = filmMarks[0].getBoundingClientRect(), b = filmMarks[LAST].getBoundingClientRect();
-    return clamp((x - (a.left + a.width / 2)) / Math.max(1, (b.left + b.width / 2) - (a.left + a.width / 2)), 0, 1) * LAST;
-  }
   function initStageInput() {
-    updateRail();
-    // 滚轮施加惯性与摩擦，可停在任意位置
-    window.addEventListener('wheel', function (e) {
-      if (dialogOpen() || e.ctrlKey || Math.abs(e.deltaY) < Math.abs(e.deltaX)) return;
-      e.preventDefault();
-      if (scrub) return;
-      var d = e.deltaY * (e.deltaMode ? 30 : 1);
-      if (reduced) { step(d > 0 ? 1 : -1); return; }
-      if (place >= LAST - 0.02 && d > 0) { go(0); return; }
-      if (place <= 0.02 && d < 0) { go(LAST); return; }
-      glideTo = false;
-      vel = clamp(vel + d * 0.000045, -0.032, 0.032);
-      target = Math.round(place);
-      scheduleScene();
-    }, { passive: false });
-
-    var touchY = 0, touchX = 0;
-    window.addEventListener('touchstart', function (e) {
-      if (e.touches.length !== 1 || e.target.closest('button, a, .guide-chat, .detail-panel, .modal, .chronicle-item')) return;
-      touchY = e.touches[0].clientY; touchX = e.touches[0].clientX;
-    }, { passive: true });
-    window.addEventListener('touchend', function (e) {
-      if (dialogOpen() || !e.changedTouches.length || !touchY) return;
-      var dy = touchY - e.changedTouches[0].clientY, dx = touchX - e.changedTouches[0].clientX;
-      if (Math.abs(dy) > 45 && Math.abs(dy) > Math.abs(dx)) {
-        if (reduced) step(dy > 0 ? 1 : -1);
-        else {
-          if (place >= LAST - 0.02 && dy > 0) { go(0); touchY = 0; return; }
-          if (place <= 0.02 && dy < 0) { go(LAST); touchY = 0; return; }
-          glideTo = false;
-          vel = clamp(-dy * 0.00075, -0.030, 0.030);
-          target = Math.round(place);
-          scheduleScene();
-        }
-      }
-      touchY = 0;
-    }, { passive: true });
-
-    filmbar.addEventListener('pointerdown', function (e) {
-      if (dialogOpen() || e.button !== 0) return;
-      cancelAnim();
-      lastScrubX = e.clientX; lastScrubT = performance.now();
-      scrub = { id: e.pointerId, x0: e.clientX, moved: false, vel: 0 };
-    });
-    filmbar.addEventListener('pointermove', function (e) {
-      if (!scrub || scrub.id !== e.pointerId) return;
-      if (!scrub.moved && Math.abs(e.clientX - scrub.x0) < 4) return;
-      if (!scrub.moved) { scrub.moved = true; filmbar.classList.add('is-seeking'); filmbar.setPointerCapture(e.pointerId); }
-      var now = performance.now(), dt = Math.max(8, now - lastScrubT);
-      scrub.vel = clamp((filmVal(e.clientX) - filmVal(lastScrubX)) / dt * 10, -0.035, 0.035);
-      lastScrubX = e.clientX; lastScrubT = now;
-      place = filmVal(e.clientX); applyScene();
-    });
-    ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(function (ev) {
-      filmbar.addEventListener(ev, function (e) {
-        if (!scrub || scrub.id !== e.pointerId) return;
-        var moved = scrub.moved, v = scrub.vel; scrub = null; filmbar.classList.remove('is-seeking');
-        if (moved) {
-          justDragged = true;
-          vel = reduced ? 0 : v;
-          target = Math.round(place);
-          glideTo = false;
-          scheduleScene();
-          setTimeout(function () { justDragged = false; }, 80);
-        }
-      });
-    });
-    filmbar.addEventListener('click', function (e) { if (justDragged) { e.preventDefault(); e.stopPropagation(); } }, true);
-    filmMarks.forEach(function (b) {
-      b.addEventListener('click', function () { if (!justDragged) go(parseInt(b.dataset.go, 10), true); });
+    // 胶片帧点击 + 原生 Tab/Enter 键盘操作（aria-current / aria-label 见 index.html）
+    filmFrames.forEach(function (b) {
+      b.addEventListener('click', function () { go(parseInt(b.dataset.go, 10), true); });
     });
 
     window.addEventListener('keydown', function (e) {
       if (dialogOpen() || e.altKey || e.ctrlKey || e.metaKey || e.defaultPrevented) return;
-      if (activeChapter === 4 && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) return; // 放映室左右键留给胶片切换
-      if (['ArrowDown', 'ArrowRight', 'PageDown', ' '].indexOf(e.key) >= 0) { e.preventDefault(); if (!e.repeat) step(1); }
-      else if (['ArrowUp', 'ArrowLeft', 'PageUp'].indexOf(e.key) >= 0) { e.preventDefault(); if (!e.repeat) step(-1); }
+      if (e.target && /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
+      if (activeIndex === 3 && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) return; // 放映室左右键留给胶片切换
+      if (activeIndex === 4 && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) {
+        e.preventDefault();
+        if (!e.repeat && window.Chronicle) window.Chronicle.step(e.key === 'ArrowDown' ? 1 : -1);
+        return;
+      }
+      if (e.key === 'ArrowRight' || e.key === 'PageDown' || e.key === 'ArrowDown') { e.preventDefault(); if (!e.repeat) step(1); }
+      else if (e.key === 'ArrowLeft' || e.key === 'PageUp' || e.key === 'ArrowUp') { e.preventDefault(); if (!e.repeat) step(-1); }
       else if (e.key === 'Home') { e.preventDefault(); go(0); }
       else if (e.key === 'End') { e.preventDefault(); go(LAST); }
-    });
-    window.addEventListener('dblclick', function (e) {
-      if (glideTo && !e.target.closest('button, a, .modal, .guide-chat')) { cancelAnim(); applyScene(); }
     });
     document.querySelectorAll('a[href^="#ch-"]').forEach(function (a) {
       a.addEventListener('click', function (e) {
         var idx = parseInt(a.getAttribute('href').replace('#ch-', ''), 10) - 1;
         if (idx >= 0 && idx <= LAST) { e.preventDefault(); go(idx, true); }
       });
-    });
-    document.querySelectorAll('.chapter-scroll').forEach(function (el) {
-      el.style.cursor = 'pointer';
-      el.addEventListener('click', function () { step(1); });
     });
   }
 
@@ -592,7 +557,7 @@
     document.addEventListener('keydown', function (e) {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); openCmd(); return; }
       if (e.key === 'Escape') { closeCmd(); closeDirectory(); document.getElementById('ticketModal').hidden = true; cancelAnim(); applyScene(); return; }
-      if (activeChapter === 4) {
+      if (activeIndex === 3) {
         if (e.key === 'ArrowLeft') { window.Chapters.setFilm((window.Chapters.getFilm() - 1 + D.projects.length) % D.projects.length); if (window.Guide) window.Guide.notify('film'); }
         if (e.key === 'ArrowRight') { window.Chapters.setFilm((window.Chapters.getFilm() + 1) % D.projects.length); if (window.Guide) window.Guide.notify('film'); }
       }
@@ -622,7 +587,8 @@
         aboutWaves.resize(); aboutWaves.render();
         nightSky.resize(); nightSky.render();
         if (wasMobile !== isMobile) { window.Chapters.setNightReduced(reduced); }
-        updateRail(); applyScene();
+        if (window.Chronicle) window.Chronicle.layout();
+        applyScene();
       }, 160);
     }
     window.addEventListener('resize', handleResize);
@@ -645,18 +611,28 @@
     initPointer();
     initAboutActions();
     initCmd();
-    // 支持 ?chapter=N 直接定位（固定舞台 place 定位），先于引导初始化
+    // 支持 ?chapter=N 直接定位；?place= 兼容映射到整数章
     var qsBoot = new URLSearchParams(location.search);
     var chQ = parseInt(qsBoot.get('chapter'), 10);
-    if (chQ >= 1 && chQ <= D.chapters.length) {
-      place = chQ - 1; target = place; activeChapter = chQ;
-      document.body.dataset.chapter = String(chQ);
-    }
+    var diagPlace = parseFloat(qsBoot.get('place'));
+    if (chQ >= 1 && chQ <= D.chapters.length) activeIndex = chQ - 1;
+    else if (isFinite(diagPlace) && diagPlace >= 0 && diagPlace <= LAST) activeIndex = Math.round(diagPlace);
+    document.body.dataset.chapter = String(activeIndex + 1);
     document.querySelectorAll('.hero-bg,.paper-texture,.night-sky,.about-sea').forEach(function (el) { el.classList.add('parallax-bg'); });
     document.querySelectorAll('.hero-rock,.night-mountains,.about-figure').forEach(function (el) { el.classList.add('parallax-fg'); });
     if (window.Guide) window.Guide.init({
       onCopyEmail: function () { copyText(D.identity.email, '邮箱已复制：' + D.identity.email); },
-      onPointerMove: function (x, y) { flock.setMouse(x, y, 16, 0); }
+      // 同款 nearBird 命中准入门控，防止桌宠悬停绕过局部滑流限制
+      onPointerMove: function (x, y) {
+        if (activeIndex !== 0) return;
+        var hero = document.getElementById('ch-1');
+        var rect = hero.getBoundingClientRect();
+        var lx = x - rect.left, ly = y - rect.top;
+        if (lx < 0 || ly < 0 || lx > rect.width || ly > rect.height || !nearBird(hero, lx, ly, 56)) {
+          flock.clearMouse(); return;
+        }
+        flock.setMouse(x, y, 16, 0);
+      }
     });
     initStageInput();
     initResize();
@@ -670,13 +646,14 @@
       }
     });
     applyScene();
-    var diagPlace = parseFloat(qsBoot.get('place'));
-    if (isFinite(diagPlace) && diagPlace >= 0 && diagPlace <= LAST) { place = diagPlace; target = Math.round(place); applyScene(); }
+    setChapterClasses();
+    playEntrance(activeIndex);
+    if (window.Chronicle) { if (activeIndex === 4) window.Chronicle.enter(); else window.Chronicle.reset(); }
     window.App = {
       toast: toast, rumbling: triggerRumbling, openCmd: openCmd, go: go,
       flock: flock, waves: heroWaves, guide: window.Guide,
-      getPlace: function () { return place; },
-      getScene: function () { return { place: place, target: target, vel: vel, glideTo: glideTo, chapter: activeChapter }; },
+      getPlace: function () { return activeIndex; },
+      getScene: function () { return { place: activeIndex, target: activeIndex, vel: 0, glideTo: false, chapter: activeIndex + 1, transitioning: !!trans }; },
       getFps: function () { return flock.getFps(); },
       getEngine: function () { return { mode: flock.mode, total: flock.num, active: flock.getActive(), tier: flock.tier, fps: Math.round(flock.fps) }; }
     };
@@ -710,7 +687,7 @@
     }
     if (qs.get('fps') === '1') {
       setInterval(function () {
-        document.title = 'FPS=' + Math.round(flock.fps) + ' MODE=' + flock.mode + ' N=' + flock.tierCount() + ' TIER=' + flock.tier + ' T=' + flock.time.toFixed(1) + ' RUN=' + (heroLoop.running ? 1 : 0) + ' HIT=' + flock.hit.toFixed(2) + ' V=' + window.innerWidth + 'x' + window.innerHeight + ' C=' + (window.__lastClick || '-') + ' SF=' + sweepFrames + sweepInfo + sweepErr + ' PLACE=' + place.toFixed(2) + ' GLIDE=' + (glideTo ? 1 : 0) + ' G=' + (window.Guide ? JSON.stringify(window.Guide.state()) : 'none');
+        document.title = 'FPS=' + Math.round(flock.fps) + ' MODE=' + flock.mode + ' N=' + flock.tierCount() + ' TIER=' + flock.tier + ' T=' + flock.time.toFixed(1) + ' RUN=' + (heroLoop.running ? 1 : 0) + ' HIT=' + flock.hit.toFixed(2) + ' V=' + window.innerWidth + 'x' + window.innerHeight + ' C=' + (window.__lastClick || '-') + ' SF=' + sweepFrames + sweepInfo + sweepErr + ' CH=' + (activeIndex + 1) + ' TRANS=' + (trans ? 1 : 0) + ' FOCUS=' + (window.Chronicle ? window.Chronicle.getFocus() + 1 : 0) + ' G=' + (window.Guide ? JSON.stringify(window.Guide.state()) : 'none');
       }, 400);
     }
   }

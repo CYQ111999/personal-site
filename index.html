@@ -90,9 +90,8 @@
       <p class="chapter-sub">A Whale by Chance</p>
       <button class="plus-btn" type="button" data-detail="hero" aria-label="展开第一章叙事">+</button>
     </div>
-    <div class="chapter-scroll" data-in="0.18,0.36" data-out="0.80,1.00">
-      <span>滚动进入</span>
-      <svg viewBox="0 0 16 28" aria-hidden="true"><path d="M8 2v22M3 19l5 5 5-5" stroke="currentColor" stroke-width="1.1" fill="none"/></svg>
+    <div class="chapter-scroll" data-in="0.18,0.36">
+      <span>点击下方胶片选场景</span>
     </div>
     <div class="chapter-meta" data-in="0.24,0.42" data-out="0.80,1.00">
       <span class="chapter-hint">划过鸟群</span>
@@ -131,8 +130,7 @@
       <p class="chapter-sub">The Architecture Lesson</p>
       <button class="plus-btn" type="button" data-detail="arch" aria-label="展开第二章说明">+</button>
     </div>
-    <div class="chapter-scroll" data-in="0.36,0.56" data-out="0.82,1.00"><span>滚动进入</span><svg viewBox="0 0 16 28" aria-hidden="true"><path d="M8 2v22M3 19l5 5 5-5" stroke="currentColor" stroke-width="1.1" fill="none"/></svg></div>
-    <div class="chapter-meta" data-in="0.42,0.62" data-out="0.82,1.00"><span class="chapter-hint">点选节点</span><span class="chapter-counter"><b>02</b> <i class="rail"></i> 06</span></div>
+    <div class="chapter-meta"><span class="chapter-hint">点选节点</span><span class="chapter-counter"><b>02</b> <i class="rail"></i> 06</span></div>
   </div>
   <div class="detail-panel detail-paper" id="detail-arch" data-in="0.48,0.68" hidden>
     <button class="detail-close" type="button" aria-label="关闭">×</button>
@@ -164,7 +162,6 @@
       <p class="chapter-sub">A Night of Meteors</p>
       <button class="plus-btn" type="button" data-detail="pr" aria-label="展开第三章说明">+</button>
     </div>
-    <div class="chapter-scroll"><span>滚动进入</span><svg viewBox="0 0 16 28" aria-hidden="true"><path d="M8 2v22M3 19l5 5 5-5" stroke="currentColor" stroke-width="1.1" fill="none"/></svg></div>
     <div class="chapter-meta"><span class="chapter-hint">点选轨道</span><span class="chapter-counter"><b>03</b> <i class="rail"></i> 06</span></div>
   </div>
   <div class="detail-panel detail-night" id="detail-pr" hidden>
@@ -193,8 +190,7 @@
       <p class="chapter-sub">In the Projection Room</p>
       <button class="plus-btn" type="button" data-detail="film" aria-label="展开第四章说明">+</button>
     </div>
-    <div class="chapter-scroll" data-in="0.36,0.56" data-out="0.82,1.00"><span>滚动进入</span><svg viewBox="0 0 16 28" aria-hidden="true"><path d="M8 2v22M3 19l5 5 5-5" stroke="currentColor" stroke-width="1.1" fill="none"/></svg></div>
-    <div class="chapter-meta" data-in="0.42,0.62" data-out="0.82,1.00"><span class="chapter-hint">切换胶片帧</span><span class="chapter-counter"><b>04</b> <i class="rail"></i> 06</span></div>
+    <div class="chapter-meta"><span class="chapter-hint">切换胶片帧</span><span class="chapter-counter"><b>04</b> <i class="rail"></i> 06</span></div>
   </div>
   <div class="detail-panel detail-film" id="detail-film" data-in="0.48,0.68" hidden>
     <button class="detail-close" type="button" aria-label="关闭">×</button>
@@ -220,14 +216,19 @@
   <div class="chronicle-timeline" data-in="0.00,0.18">
     <ol class="chronicle-list" id="chronicleList"></ol>
   </div>
-  <p class="chronicle-note" data-in="0.30,0.50">横向滑行逐条浮现 · 点击前往章节或原始仓库 · 替换 data.js 中 image 路径即可换图</p>
+  <p class="chronicle-note" data-in="0.30,0.50">上下浏览逐条浮现 · 点击前往章节或原始仓库 · 替换 data.js 中 image 路径即可换图</p>
+  <nav class="chronicle-nav" id="chronicleNav" aria-label="章内浮雕浏览">
+    <button type="button" id="chroniclePrev" aria-label="上一条浮雕">↑</button>
+    <div class="chronicle-ticks" id="chronicleTicks" aria-label="浮雕条目刻度"></div>
+    <button type="button" id="chronicleNext" aria-label="下一条浮雕">↓</button>
+    <span class="chronicle-focus" id="chronicleFocus" aria-live="polite">01 / 09</span>
+  </nav>
   <div class="chapter-bottom">
     <div class="chapter-title-block" data-in="0.06,0.28">
       <h2 class="chapter-title">馆藏编年</h2>
       <p class="chapter-sub">Chronicle in Plaster</p>
       <button class="plus-btn" type="button" data-detail="chronicle" aria-label="展开第五章说明">+</button>
     </div>
-    <div class="chapter-scroll"><span>滚动进入</span><svg viewBox="0 0 16 28" aria-hidden="true"><path d="M8 2v22M3 19l5 5 5-5" stroke="currentColor" stroke-width="1.1" fill="none"/></svg></div>
   </div>
   <div class="detail-panel detail-chronicle" id="detail-chronicle" hidden>
     <button class="detail-close" type="button" aria-label="关闭">×</button>
@@ -344,16 +345,18 @@
 <div class="rumble-overlay" id="rumbleOverlay" aria-hidden="true"></div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<!-- ============ 连续长卷场景刻度 ============ -->
-<nav class="filmbar" id="filmbar" aria-label="场景刻度，可横向拖动">
-  <div class="filmbar-rail" aria-hidden="true"><i class="filmbar-cursor"></i></div>
-  <div class="filmbar-marks" id="filmbarMarks">
-    <button type="button" data-go="0" aria-label="第 1 幕 偶然之鲸">01</button>
-    <button type="button" data-go="1" aria-label="第 2 幕 那堂架构课">02</button>
-    <button type="button" data-go="2" aria-label="第 3 幕 流星夜">03</button>
-    <button type="button" data-go="3" aria-label="第 4 幕 放映室">04</button>
-    <button type="button" data-go="4" aria-label="第 5 幕 馆藏编年">05</button>
-    <button type="button" data-go="5" aria-label="第 6 幕 关于我">06</button>
+<div class="frame-wipe" id="frameWipe" aria-hidden="true"></div>
+
+<!-- ============ 底部半透明胶片导航条（主导航） ============ -->
+<nav class="filmbar" id="filmbar" aria-label="场景胶片导航">
+  <div class="filmbar-frames" id="filmbarFrames">
+    <i class="filmbar-cursor" aria-hidden="true"></i>
+    <button class="film-frame-btn" type="button" data-go="0" style="--chip:#B40B0A" aria-label="01 偶然之鲸，A Whale by Chance" aria-current="step"><span class="ff-num">01</span><span class="ff-zh">偶然之鲸</span><span class="ff-en">A Whale by Chance</span><i class="ff-chip" aria-hidden="true"></i></button>
+    <button class="film-frame-btn" type="button" data-go="1" style="--chip:#EFECE1" aria-label="02 那堂架构课，The Architecture Lesson"><span class="ff-num">02</span><span class="ff-zh">那堂架构课</span><span class="ff-en">The Architecture Lesson</span><i class="ff-chip" aria-hidden="true"></i></button>
+    <button class="film-frame-btn" type="button" data-go="2" style="--chip:#0A1629" aria-label="03 流星夜，A Night of Meteors"><span class="ff-num">03</span><span class="ff-zh">流星夜</span><span class="ff-en">A Night of Meteors</span><i class="ff-chip" aria-hidden="true"></i></button>
+    <button class="film-frame-btn" type="button" data-go="3" style="--chip:#1A1210" aria-label="04 放映室，In the Projection Room"><span class="ff-num">04</span><span class="ff-zh">放映室</span><span class="ff-en">In the Projection Room</span><i class="ff-chip" aria-hidden="true"></i></button>
+    <button class="film-frame-btn" type="button" data-go="4" style="--chip:#E6E4DF" aria-label="05 馆藏编年，Chronicle in Plaster"><span class="ff-num">05</span><span class="ff-zh">馆藏编年</span><span class="ff-en">Chronicle in Plaster</span><i class="ff-chip" aria-hidden="true"></i></button>
+    <button class="film-frame-btn" type="button" data-go="5" style="--chip:#173841" aria-label="06 关于我，After the Credits"><span class="ff-num">06</span><span class="ff-zh">关于我</span><span class="ff-en">After the Credits</span><i class="ff-chip" aria-hidden="true"></i></button>
   </div>
 </nav>
 
