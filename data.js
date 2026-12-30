@@ -25,19 +25,38 @@ window.SITE_DATA = {
     { num: '01', zh: '偶然之鲸', en: 'A Whale by Chance', id: 'ch-1' },
     { num: '02', zh: '放映室', en: 'In the Projection Room', id: 'ch-2' },
     { num: '03', zh: '馆藏编年', en: 'Chronicle in Plaster', id: 'ch-3' },
-    { num: '04', zh: '关于我', en: 'After the Credits', id: 'ch-4' }
+    { num: '04', zh: '生活便签', en: 'Notes in Ash', id: 'ch-4' },
+    { num: '05', zh: '关于我', en: 'After the Credits', id: 'ch-5' }
   ],
-  // 馆藏编年：仅收录已核实事实，未知月份只写年份
+  // 生活便签 / 记忆快照：初始 4 张记忆图 + 1 张纯文字，访客可在本地继续夹入
+  notes: [
+    { id: 'snap-1', title: 'qq音乐年度报告', date: '记忆快照 · 01', tag: '2026 听歌',
+      body: ['INTJ-建筑师，年度歌曲 theDOGS，年度歌手泽野弘之。', '14676 分钟、1079 首，活跃时间总是周五深夜。'],
+      image: 'assets/notes/qqmusic_annual.jpg', portrait: true },
+    { id: 'snap-2', title: '皇室第一把平局', date: '记忆快照 · 02', tag: '对战',
+      body: ['三冠对三冠，第一把就打成了平局。', '对面留下一句「淘气包还是乖宝宝」，被截图一起收进来了。'],
+      image: 'assets/notes/royal_first_draw.jpg', portrait: true },
+    { id: 'snap-3', title: '团建！', date: '记忆快照 · 03', tag: '一起',
+      body: ['一桌海报、一桌零食与饮料。', '大家把脸藏在喜欢的那张海报后面，只露出一双眼睛。'],
+      image: 'assets/notes/team_building.jpg' },
+    { id: 'snap-4', title: '心脏撒撒给油', date: '记忆快照 · 04', tag: '联动',
+      body: ['王者荣耀 × 进击的巨人：SPREAD YOUR WINGS OF FREEDOM IN THE GORGE!', '利威尔、米卡萨、艾伦都在这一张里。'],
+      image: 'assets/notes/heart_oil.jpg', portrait: true },
+    { id: 'snap-5', title: '留一点杂乱给自己', date: '记忆快照 · 05', tag: '邀请',
+      body: ['点一下这张纸就能把它烧掉，下一张从没读过的里面随机出现。', '也可以点「留一张便签」，挑一张图、写一段话，夹进这叠纸里；便签只存在本机浏览器。'],
+      image: '' }
+  ],
+  // 馆藏编年：仅收录已核实事实，未知月份只写年份；纯文字石膏浮雕，不放图片
   chronicle: [
-    { date: '2025.09', title: '入学西安邮电大学', detail: '软件工程（本科），预计 2029.07 毕业', image: 'assets/plate_gate.jpg' },
-    { date: '2025', title: '第一条 TCP 连接', detail: '早期 Go 学习项目 go-：命令行聊天室，并发连接与 Redis 连接池', image: 'assets/plate_terminal.jpg' },
-    { date: '2025-2026 学年', title: '校级三等奖学金', detail: '西安邮电大学校级奖学金', image: 'assets/plate_medal.jpg' },
-    { date: '2026.04', title: '蓝桥杯省级一等奖', detail: '全国软件和信息技术专业人才大赛（C/C++ 程序设计）', image: 'assets/certs/cert_03_bluebridge_prov_first.jpg', kind: 'cert' },
-    { date: '2026.09', title: '数学建模省级二等奖', detail: '全国大学生数学建模竞赛', image: 'assets/certs/cert_04_mathmod_shaanxi_second.jpg', kind: 'cert' },
-    { date: '2026', title: 'CSDN 技术博主', detail: '累计阅读量 5 万+，多次位列西安市作者周榜 TOP10', image: 'assets/plate_pen.jpg' },
-    { date: '2026.10 — 2026.11', title: 'IM-Server 三层架构与容量验证', detail: 'WebSocket 3000+ 连接 · Kafka 异步消峰 · k6 单机 13,688 RPS / P99 7ms / 零错误', image: 'assets/plate_topology.jpg' },
-    { date: '2026.12.30', title: '10 个原创项目 · 28 stars', detail: 'mooc-shuake-assistant 8 · gin-mall 5 · IM-Server 3 · go- 3 · 其余 5 项合计 9', image: 'assets/plate_reel.jpg' },
-    { date: '2026', title: '7 个上游 PR，3 个已合并', detail: 'fillprompt #81/#82/#83 已合并；rook、seaweed-block、OpsiMate 4 个开放中', image: 'assets/plate_merge.jpg' }
+    { date: '2025.09', title: '入学西安邮电大学', detail: '软件工程（本科），预计 2029.07 毕业' },
+    { date: '2025', title: '第一条 TCP 连接', detail: '早期 Go 学习项目 go-：命令行聊天室，并发连接与 Redis 连接池' },
+    { date: '2025-2026 学年', title: '校级三等奖学金', detail: '西安邮电大学校级奖学金' },
+    { date: '2026.04', title: '蓝桥杯省级一等奖', detail: '全国软件和信息技术专业人才大赛（C/C++ 程序设计）' },
+    { date: '2026.09', title: '数学建模省级二等奖', detail: '全国大学生数学建模竞赛' },
+    { date: '2026', title: 'CSDN 技术博主', detail: '累计阅读量 5 万+，多次位列西安市作者周榜 TOP10' },
+    { date: '2026.10 — 2026.11', title: 'IM-Server 三层架构与容量验证', detail: 'WebSocket 3000+ 连接 · Kafka 异步消峰 · k6 单机 13,688 RPS / P99 7ms / 零错误' },
+    { date: '2026.12.30', title: '10 个原创项目 · 28 stars', detail: 'mooc-shuake-assistant 8 · gin-mall 5 · IM-Server 3 · go- 3 · 其余 5 项合计 9' },
+    { date: '2026', title: '7 个上游 PR，3 个已合并', detail: 'fillprompt #81/#82/#83 已合并；rook、seaweed-block、OpsiMate 4 个开放中' }
   ],
   hero: {
     narrative: '由无数并发的消息与连接，汇聚成能够承受压力的系统。',
@@ -216,68 +235,10 @@ window.SITE_DATA = {
     { label: '01 · 偶然之鲸', action: 'goto', target: 'ch-1' },
     { label: '02 · 放映室 · 10 个原创项目', action: 'goto', target: 'ch-2' },
     { label: '03 · 馆藏编年', action: 'goto', target: 'ch-3' },
-    { label: '04 · 关于我', action: 'goto', target: 'ch-4' },
-    { label: '引导小人回到角落', action: 'guide-home' },
+    { label: '04 · 生活便签', action: 'goto', target: 'ch-4' },
+    { label: '05 · 关于我', action: 'goto', target: 'ch-5' },
     { label: '复制邮箱 2028590195@qq.com', action: 'copy-email' },
     { label: '打开 GitHub · CYQ111999', action: 'open-github' },
     { label: 'rumbling · 惊散鸟群', action: 'rumbling' }
-  ],
-  // 引导小人台词：住在这里的小白团子，顽皮小孩口吻；全部原创，不搬运参考站原文
-  guideLines: {
-    gate: { text: '嘿！你是来逛的，还是来抓我的？', expr: 'calm' },
-    chooseTour: { text: '跟紧点哦，我可不等慢吞吞的人。', expr: 'smile' },
-    chooseSolo: { text: '哼，那我躲角落看你自己找路。', expr: 'think' },
-    finish: { text: '逛完啦？那我钻回角落咯，别把我弄丢。', expr: 'wave' },
-    chapters: {
-      1: [
-        { id: 'c1a', at: 'enter', expr: 'calm', text: '先别滚！伸手挠一下那群鸟，会痒。' },
-        { id: 'c1b', at: 'scatter', expr: 'surprise', text: '哇啊啊——被你戳炸了！我才没被吓到。' },
-        { id: 'c1c', at: 'after:c1b', expr: 'smile', text: '哼，排得这么整齐，一点都不好玩。' }
-      ],
-      2: [
-        { id: 'c2a', at: 'enter', expr: 'calm', text: '十卷胶片都摆出来了，先翻哪一卷我不说。' },
-        { id: 'c2b', at: 'progress', expr: 'smile', text: '这卷我偷偷留的，星标还挺多呢。' }
-      ],
-      3: [
-        { id: 'c3a', at: 'enter', expr: 'calm', text: '这面墙是灰的，别拿指甲乱刻哦。' },
-        { id: 'c3b', at: 'progress', expr: 'point', text: '摸摸那些凸起来的，日子都压在里头了。' }
-      ],
-      4: [
-        { id: 'c4a', at: 'enter', expr: 'smile', text: '到啦。我蹲这儿歇会儿，你随便看。' },
-        { id: 'c4b', at: 'progress', expr: 'wave', text: '想说话就戳那个邮箱，我替你塞进门缝里。' }
-      ]
-    },
-    reactions: {
-      archNode: { id: 'r-node', expr: 'wave', text: '嘿，你按到它了，让它自己说。' },
-      film: { id: 'r-film', expr: 'smile', text: '这帧我偷偷留的，给你看一眼。' },
-      cmd: { id: 'r-cmd', expr: 'peek', text: '哦～偷偷开小灶？我装作没看见。' },
-      copyEmail: { id: 'r-copy', expr: 'cheer', text: '塞进去了！回信记得也给我带颗糖。' },
-      ticket: { id: 'r-ticket', expr: 'cheer', text: '嘿嘿，这张我藏了好久。' },
-      scatterReturn: { id: 'r-return', expr: 'nod', text: '唔……它们又自己排好了，真没意思。' },
-      rumbling: { id: 'r-rumble', expr: 'facepalm', text: '呜哇！捂眼睛！不许再喊那个词！' },
-      petHover: { id: 'r-hover', expr: 'smile', text: '嗯？摸我脑袋干嘛，痒。' },
-      petLeave: { id: 'r-leave', expr: 'wave', text: '这就走啦？哼，我可没等你。' },
-      petScare: { id: 'r-scare', expr: 'surprise', text: '哇！慢点冲，差点被你吓飞！' },
-      petPeek: { id: 'r-peek', expr: 'peek', text: '躲在旁边偷看我？被逮到了。' },
-      petLinger: { id: 'r-linger', expr: 'think', text: '站这么久……是想让我陪你吗？' },
-      petDrag: { id: 'r-drag', expr: 'surprise', text: '哎哎！拎我干嘛，我会晕的！' },
-      petDouble: { id: 'r-double', expr: 'cheer', text: '耶！再来一下，我还没跳够！' },
-      petSwipe: { id: 'r-swipe', expr: 'shake', text: '呼——一阵妖风，头发都吹乱了。' }
-    },
-    improv: [
-      { expr: 'wave', text: '哎哎别戳我肚子！……好吧，再戳一下。' },
-      { expr: 'think', text: '嘘，我刚才藏了一颗鸟蛋。' },
-      { expr: 'smile', text: '别盯着我看，我会害羞的……才不会。' },
-      { expr: 'point', text: '右上角那个门，我偷偷开过哦。' },
-      { expr: 'nod', text: '我数三下哦，不点我就跑掉啦。' },
-      { expr: 'cheer', text: '哼，其实这页我比他先发现的。' },
-      { expr: 'sleepy', text: '才、才没打盹！我是在数鸟！' }
-    ],
-    qa: [
-      { q: '这东西怎么玩？', expr: 'calm', a: '到处戳戳、划划、按按，坏了不怪我。' },
-      { q: '带我溜到别处', expr: 'wave', a: '抓稳咯，我可要抄近路啦。' },
-      { q: '你到底是谁呀？', expr: 'smile', a: '我呀，住这儿的小白。他把我画矮了，哼。' },
-      { q: '回到角落去', expr: 'nod', a: '好吧好吧，我这就滚回去……才不是生气。', home: true }
-    ]
-  }
+  ]
 };

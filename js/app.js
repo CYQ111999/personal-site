@@ -170,7 +170,6 @@
       this.setAttribute('aria-pressed', paused ? 'true' : 'false');
       this.title = paused ? '继续动画' : '暂停动画';
       flock.setPaused(paused); heroWaves.setPaused(paused); aboutWaves.setPaused(paused);
-      if (window.Guide) window.Guide.notify('paused');
       syncHeroLoop();
       toast(paused ? '动画已暂停' : '动画已继续');
     });
@@ -256,11 +255,11 @@
     hero.addEventListener('pointerup', function (e) { if (e.pointerType === 'touch') { inRange = false; rangeChangedAt = performance.now(); flock.clearMouse(); } });
   }
 
-  /* ---------- 离散整数翻页：activeIndex ∈ [0,3] + 胶片帧替换过场 ---------- */
-  var LAST = 3;
-  var CHAPTER_COLORS = ['#B40B0A', '#1A1210', '#E6E4DF', '#173841'];
-  var NAV_COLORS = ['#F7EFEA', '#F7EFEA', '#2A2621', '#F7EFEA'];
-  var NAV_BG_RGB = [[8,6,10],[8,6,10],[239,236,225],[8,6,10]];
+  /* ---------- 离散整数翻页：activeIndex ∈ [0,4] + 胶片帧替换过场 ---------- */
+  var LAST = 4;
+  var CHAPTER_COLORS = ['#B40B0A', '#1A1210', '#E6E4DF', '#EDE6D9', '#173841'];
+  var NAV_COLORS = ['#F7EFEA', '#F7EFEA', '#2A2621', '#2A2621', '#F7EFEA'];
+  var NAV_BG_RGB = [[8,6,10],[8,6,10],[239,236,225],[239,236,225],[8,6,10]];
   var FRAME_MS = reduced ? 0 : 620;      // 胶片帧替换时长
   var COLOR_MS = reduced ? 0 : 800;      // 背景与导航色插值时长
   var FRAME_SLIDE = 8.5;                 // 侧滑幅度（%）
@@ -291,7 +290,8 @@
   var topNav = document.getElementById('topNav');
 
   function dialogOpen() {
-    return !document.getElementById('directory').hidden || !document.getElementById('cmdModal').hidden || !document.getElementById('ticketModal').hidden;
+    return !document.getElementById('directory').hidden || !document.getElementById('cmdModal').hidden ||
+      !document.getElementById('ticketModal').hidden || !document.getElementById('noteModal').hidden;
   }
   function setChapterClasses() {
     for (var i = 0; i < chapterEls.length; i++) {
@@ -328,7 +328,7 @@
     flock.setVisible(ch1On); heroWaves.setVisible(ch1On);
     syncHeroLoop();
 
-    aboutWaves.setVisible(activeIndex === 3);
+    aboutWaves.setVisible(activeIndex === 4);
 
     document.body.dataset.chapter = String(activeIndex + 1);
     filmFrames.forEach(function (b, k) {
@@ -338,10 +338,6 @@
     filmbar.style.setProperty('--cursor', String(activeIndex));
     topNav.style.opacity = '1';
     filmbar.style.opacity = '1';
-    if (window.Guide) {
-      window.Guide.setChapter(activeIndex + 1);
-      window.Guide.notify('chapter', { chapter: activeIndex + 1, progress: 0.5 });
-    }
     if (!trans) setChapterClasses();
   }
 
@@ -367,7 +363,7 @@
     filmbar.classList.remove('is-turning');
     frameWipe.style.removeProperty('--frame-tone');
     playEntrance(to);
-    if (window.Chronicle) { if (to === 2) window.Chronicle.enter(); else window.Chronicle.reset(); }
+    syncChapterModules(to);
     trans = null;
   }
   function finishColors() {
@@ -411,6 +407,10 @@
     }
     if (trans || colorAnim) scheduleAnim();
   }
+  function syncChapterModules(idx) {
+    if (window.Chronicle) { if (idx === 2) window.Chronicle.enter(); else window.Chronicle.reset(); }
+    if (window.Notes) { if (idx === 3) window.Notes.enter(); else window.Notes.leave(); }
+  }
   function cancelAnim() { finishFrame(); finishColors(); }
   function go(idx, rapid) {
     idx = Math.round(clamp(idx, 0, LAST));
@@ -420,7 +420,7 @@
     activeIndex = idx;
     if (reduced) {
       applyScene(); setChapterClasses(); playEntrance(idx);
-      if (window.Chronicle) { if (idx === 2) window.Chronicle.enter(); else window.Chronicle.reset(); }
+      syncChapterModules(idx);
       return;
     }
     trans = { from: from, to: idx, dir: dir, t0: performance.now() };
@@ -441,7 +441,7 @@
   }
   function step(dir) {
     var n = activeIndex + dir;
-    if (n > LAST) n = 0;       // 06 再前进 → 01
+    if (n > LAST) n = 0;       // 05 再前进 → 01
     else if (n < 0) n = LAST;
     go(n);
   }
@@ -461,8 +461,15 @@
         if (!e.repeat && window.Chronicle) window.Chronicle.step(e.key === 'ArrowDown' ? 1 : -1);
         return;
       }
-      if (e.key === 'ArrowRight' || e.key === 'PageDown' || e.key === 'ArrowDown') { e.preventDefault(); if (!e.repeat) step(1); }
-      else if (e.key === 'ArrowLeft' || e.key === 'PageUp' || e.key === 'ArrowUp') { e.preventDefault(); if (!e.repeat) step(-1); }
+      if (activeIndex === 3 && (e.key === 'ArrowDown' || e.key === ' ' || e.key === 'PageDown')) {
+        e.preventDefault();
+        if (!e.repeat && window.Notes) window.Notes.burn();
+        return;
+      }
+      if (activeIndex === 3 && e.key === 'ArrowUp') { e.preventDefault(); return; } // 便签读过不回头
+      if (e.key === 'ArrowRight' || e.key === 'ArrowDown') { e.preventDefault(); if (!e.repeat) step(1); }
+      else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp' || e.key === 'PageUp') { e.preventDefault(); if (!e.repeat) step(-1); }
+      else if (e.key === 'PageDown') { e.preventDefault(); if (!e.repeat) step(1); }
       else if (e.key === 'Home') { e.preventDefault(); go(0); }
       else if (e.key === 'End') { e.preventDefault(); go(LAST); }
     });
@@ -479,7 +486,6 @@
     document.getElementById('copyEmail').addEventListener('click', function () {
       copyText(D.identity.email, '邮箱已复制：' + D.identity.email);
       document.getElementById('copyStatus').textContent = '已复制 ' + D.identity.email;
-      if (window.Guide) window.Guide.notify('copyEmail');
     });
     document.getElementById('openTicket').addEventListener('click', function () {
       document.getElementById('ticketModal').hidden = false;
@@ -496,7 +502,6 @@
     var inp = document.getElementById('cmdInput');
     inp.value = ''; inp.focus();
     renderCmd('');
-    if (window.Guide) window.Guide.notify('cmd');
   }
   function closeCmd() { document.getElementById('cmdModal').hidden = true; }
   function renderCmd(q) {
@@ -520,10 +525,9 @@
     closeCmd();
     switch (c.action) {
       case 'goto': gotoChapter(c.target); break;
-      case 'copy-email': copyText(D.identity.email, '邮箱已复制：' + D.identity.email); if (window.Guide) window.Guide.notify('copyEmail'); break;
+      case 'copy-email': copyText(D.identity.email, '邮箱已复制：' + D.identity.email); break;
       case 'open-github': window.open(D.identity.githubUrl, '_blank', 'noopener'); break;
       case 'rumbling': triggerRumbling(); break;
-      case 'guide-home': if (window.Guide) window.Guide.home(); toast('小人已回到右下角'); break;
     }
   }
   function triggerRumbling() {
@@ -533,7 +537,6 @@
     ov.classList.add('is-active');
     flock.rumble();
     toast('The Rumbling — 鸟群惊散又重聚');
-    if (window.Guide) window.Guide.notify('rumbling');
   }
   function initCmd() {
     document.querySelectorAll('[data-close="cmd"]').forEach(function (b) { b.addEventListener('click', closeCmd); });
@@ -550,16 +553,11 @@
     });
     document.addEventListener('keydown', function (e) {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); openCmd(); return; }
-      if (e.key === 'Escape') { closeCmd(); closeDirectory(); document.getElementById('ticketModal').hidden = true; cancelAnim(); applyScene(); return; }
+      if (e.key === 'Escape') { closeCmd(); closeDirectory(); document.getElementById('ticketModal').hidden = true; document.getElementById('noteModal').hidden = true; cancelAnim(); applyScene(); return; }
       if (activeIndex === 1) {
-        if (e.key === 'ArrowLeft') { window.Chapters.setFilm((window.Chapters.getFilm() - 1 + D.projects.length) % D.projects.length); if (window.Guide) window.Guide.notify('film'); }
-        if (e.key === 'ArrowRight') { window.Chapters.setFilm((window.Chapters.getFilm() + 1) % D.projects.length); if (window.Guide) window.Guide.notify('film'); }
+        if (e.key === 'ArrowLeft') { window.Chapters.setFilm((window.Chapters.getFilm() - 1 + D.projects.length) % D.projects.length);  }
+        if (e.key === 'ArrowRight') { window.Chapters.setFilm((window.Chapters.getFilm() + 1) % D.projects.length);  }
       }
-    });
-    // 章节内关键动作：胶片帧与项目索引翻页（不改 chapters.js 内容）
-    document.addEventListener('click', function (e) {
-      if (!window.Guide) return;
-      if (e.target.closest('.film-frame, .fi-item, #filmPrev, #filmNext')) window.Guide.notify('film');
     });
   }
 
@@ -595,6 +593,7 @@
     if (forceTier >= 0 && forceTier <= 2) flock.tier = forceTier;
     window.Chapters.init();
     window.Ticket.init();
+    window.Notes.init();
     initDirectory();
     initDetails();
     initNav();
@@ -610,20 +609,6 @@
     document.body.dataset.chapter = String(activeIndex + 1);
     document.querySelectorAll('.hero-bg,.about-sea').forEach(function (el) { el.classList.add('parallax-bg'); });
     document.querySelectorAll('.hero-rock,.about-figure').forEach(function (el) { el.classList.add('parallax-fg'); });
-    if (window.Guide) window.Guide.init({
-      onCopyEmail: function () { copyText(D.identity.email, '邮箱已复制：' + D.identity.email); },
-      // 同款 nearBird 命中准入门控，防止桌宠悬停绕过局部滑流限制
-      onPointerMove: function (x, y) {
-        if (activeIndex !== 0) return;
-        var hero = document.getElementById('ch-1');
-        var rect = hero.getBoundingClientRect();
-        var lx = x - rect.left, ly = y - rect.top;
-        if (lx < 0 || ly < 0 || lx > rect.width || ly > rect.height || !nearBird(hero, lx, ly, 56)) {
-          flock.clearMouse(); return;
-        }
-        flock.setMouse(x, y, 16, 0);
-      }
-    });
     initStageInput();
     initResize();
     document.addEventListener('visibilitychange', function () {
@@ -638,10 +623,10 @@
     applyScene();
     setChapterClasses();
     playEntrance(activeIndex);
-    if (window.Chronicle) { if (activeIndex === 2) window.Chronicle.enter(); else window.Chronicle.reset(); }
+    syncChapterModules(activeIndex);
     window.App = {
       toast: toast, rumbling: triggerRumbling, openCmd: openCmd, go: go,
-      flock: flock, waves: heroWaves, guide: window.Guide,
+      flock: flock, waves: heroWaves, guide: null, notes: window.Notes,
       getPlace: function () { return activeIndex; },
       getScene: function () { return { place: activeIndex, target: activeIndex, vel: 0, glideTo: false, chapter: activeIndex + 1, transitioning: !!trans }; },
       getFps: function () { return flock.getFps(); },
@@ -677,7 +662,7 @@
     }
     if (qs.get('fps') === '1') {
       setInterval(function () {
-        document.title = 'FPS=' + Math.round(flock.fps) + ' MODE=' + flock.mode + ' N=' + flock.tierCount() + ' TIER=' + flock.tier + ' T=' + flock.time.toFixed(1) + ' RUN=' + (heroLoop.running ? 1 : 0) + ' HIT=' + flock.hit.toFixed(2) + ' V=' + window.innerWidth + 'x' + window.innerHeight + ' C=' + (window.__lastClick || '-') + ' SF=' + sweepFrames + sweepInfo + sweepErr + ' CH=' + (activeIndex + 1) + ' TRANS=' + (trans ? 1 : 0) + ' FOCUS=' + (window.Chronicle ? window.Chronicle.getFocus() + 1 : 0) + ' G=' + (window.Guide ? JSON.stringify(window.Guide.state()) : 'none');
+        document.title = 'FPS=' + Math.round(flock.fps) + ' MODE=' + flock.mode + ' N=' + flock.tierCount() + ' TIER=' + flock.tier + ' T=' + flock.time.toFixed(1) + ' RUN=' + (heroLoop.running ? 1 : 0) + ' HIT=' + flock.hit.toFixed(2) + ' V=' + window.innerWidth + 'x' + window.innerHeight + ' C=' + (window.__lastClick || '-') + ' SF=' + sweepFrames + sweepInfo + sweepErr + ' CH=' + (activeIndex + 1) + ' TRANS=' + (trans ? 1 : 0) + ' FOCUS=' + (window.Chronicle ? window.Chronicle.getFocus() + 1 : 0) + ' NOTES=' + (window.Notes ? window.Notes.state().readCount : 0);
       }, 400);
     }
   }

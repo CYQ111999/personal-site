@@ -1,5 +1,5 @@
-/* 03 馆藏编年：仅在 #ch-3 内的石膏浮雕墙 + 图文错落浮现长史
-   文字与图片（浮雕图版 / 已脱敏证书）按参考视频氛围排布，不设前往章节跳转；
+/* 03 馆藏编年：仅在 #ch-3 内的石膏浮雕墙 + 纯文字错落浮现长史
+   文字浮雕带左上定向高光与右下接触影，不放图片、不设前往章节跳转；
    章内焦点 focus ∈ [0,8] 由离散上下滚轮、↑↓ 与刻度驱动，绝不触发章节切换 */
 (function () {
   'use strict';
@@ -26,7 +26,8 @@
   function smooth(t) { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); }
   function pad2(n) { return (n < 10 ? '0' : '') + n; }
   function dialogOpen() {
-    return !document.getElementById('directory').hidden || !document.getElementById('cmdModal').hidden || !document.getElementById('ticketModal').hidden;
+    return !document.getElementById('directory').hidden || !document.getElementById('cmdModal').hidden ||
+      !document.getElementById('ticketModal').hidden || !document.getElementById('noteModal').hidden;
   }
 
   function render() {
@@ -45,20 +46,15 @@
     if (ticksHost) ticksHost.innerHTML = '';
     D.chronicle.forEach(function (item, i) {
       var li = document.createElement('li');
-      li.className = 'chronicle-item' + (i % 2 === 0 ? ' is-plate-first' : ' is-text-first') +
-        (item.kind === 'cert' ? ' is-cert' : '');
+      li.className = 'chronicle-item' + (i % 2 === 0 ? ' is-left' : ' is-right');
       li.style.setProperty('--side', i % 2 === 0 ? '-1' : '1');
       li.style.setProperty('--i', String(i));
       li.setAttribute('aria-label', item.date + ' ' + item.title + '，' + item.detail);
-      var alt = item.kind === 'cert' ? ' 已脱敏证书图' : ' 石膏浮雕图版';
-      var plate = '<div class="chronicle-plate"><img src="' + escapeHtml(item.image || '') +
-        '" alt="' + escapeHtml(item.title) + alt + '" loading="eager" decoding="async"></div>';
-      var text = '<div class="chronicle-text">' +
+      li.innerHTML = '<div class="chronicle-text">' +
         '<span class="chronicle-date">' + escapeHtml(item.date) + '</span>' +
         '<span class="chronicle-name">' + escapeHtml(item.title) + '</span>' +
         '<span class="chronicle-detail">' + formatDetail(item.detail) + '</span>' +
         '</div>';
-      li.innerHTML = plate + text;
       li.addEventListener('pointerenter', function () { setHover(1); });
       li.addEventListener('pointerleave', function () { setHover(0); });
       list.appendChild(li);

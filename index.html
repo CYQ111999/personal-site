@@ -44,7 +44,6 @@
     <button class="nav-icon" id="navFull" type="button" title="全屏" aria-label="全屏">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" stroke="currentColor" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
     </button>
-    <button class="nav-text nav-guide" id="navGuide" type="button" title="召唤 / 静音引导" aria-label="召唤引导小人" aria-pressed="false">召唤引导</button>
     <button class="nav-text" id="navDirectory" type="button" title="章节目录" aria-label="打开章节目录" aria-expanded="false">馆藏 <span class="menu-bars" aria-hidden="true">≡</span></button>
   </nav>
 </header>
@@ -95,7 +94,7 @@
     </div>
     <div class="chapter-meta" data-in="0.24,0.42" data-out="0.80,1.00">
       <span class="chapter-hint">划过鸟群</span>
-      <span class="chapter-counter"><b>01</b> <i class="rail"></i> 04</span>
+      <span class="chapter-counter"><b>01</b> <i class="rail"></i> 05</span>
     </div>
   </div>
   <p class="hero-narrative sr-only">由无数并发的消息与连接，汇聚成能够承受压力的系统。</p>
@@ -126,7 +125,7 @@
       <p class="chapter-sub">In the Projection Room</p>
       <button class="plus-btn" type="button" data-detail="film" aria-label="展开第二章说明">+</button>
     </div>
-    <div class="chapter-meta"><span class="chapter-hint">切换胶片帧</span><span class="chapter-counter"><b>02</b> <i class="rail"></i> 04</span></div>
+    <div class="chapter-meta"><span class="chapter-hint">切换胶片帧</span><span class="chapter-counter"><b>02</b> <i class="rail"></i> 05</span></div>
   </div>
   <div class="detail-panel detail-film" id="detail-film" data-in="0.48,0.68" hidden>
     <button class="detail-close" type="button" aria-label="关闭">×</button>
@@ -147,12 +146,12 @@
   <header class="chronicle-head" data-in="0.00,0.22">
     <p class="chronicle-eyebrow">CHRONICLE · 馆藏编年</p>
     <h2 class="chronicle-title" id="ch3-title">把日子压进石膏里</h2>
-    <p class="chronicle-sub">一面墙，九枚从石膏里浮起的图版与刻度。</p>
+    <p class="chronicle-sub">一面墙，九段从石膏里浮起的字与刻度。</p>
   </header>
   <div class="chronicle-timeline" data-in="0.00,0.18">
     <ol class="chronicle-list" id="chronicleList"></ol>
   </div>
-  <p class="chronicle-note" data-in="0.30,0.50">上下浏览 · 文字与图版在石膏墙上逐条浮现</p>
+  <p class="chronicle-note" data-in="0.30,0.50">上下浏览 · 文字在石膏墙上逐条浮现</p>
   <nav class="chronicle-nav" id="chronicleNav" aria-label="章内浮雕浏览">
     <button type="button" id="chroniclePrev" aria-label="上一条浮雕">↑</button>
     <div class="chronicle-ticks" id="chronicleTicks" aria-label="浮雕条目刻度"></div>
@@ -169,13 +168,54 @@
   <div class="detail-panel detail-chronicle" id="detail-chronicle" hidden>
     <button class="detail-close" type="button" aria-label="关闭">×</button>
     <p class="detail-eyebrow">03 / 馆藏编年</p>
-    <h3>浅灰石膏上的图文长史</h3>
-    <p>整面石膏墙上，大件浮雕带左上定向高光与右下柔和接触影；已核实的年份、文字与图版错落浮现，只在光影里阅读，不设跳转。证书图均已脱敏，仅保留本人姓名与奖项。</p>
+    <h3>浅灰石膏上的文字长史</h3>
+    <p>整面石膏墙上，纯文字浮雕带左上定向高光与右下柔和接触影；已核实的年份、奖项与项目错落浮现，只在光影里阅读，不放图片，不设跳转。</p>
   </div>
 </section>
 
-<!-- ============ 04 关于我 ============ -->
-<section class="chapter chapter-about" id="ch-4" data-num="04" aria-labelledby="ch4-title">
+<!-- ============ 04 生活便签：纸张燃烧，读完即焚，下一张随机 ============ -->
+<section class="chapter chapter-notes" id="ch-4" data-num="04" aria-labelledby="ch4-title">
+  <div class="notes-desk" aria-hidden="true"></div>
+  <div class="notes-stage" id="notesStage">
+    <div class="notes-topline" data-in="0.00,0.18">
+      <span class="notes-eyebrow">LIFE NOTES · 生活便签</span>
+      <span class="notes-read" id="notesRead" aria-live="polite">已读 0 / 5</span>
+    </div>
+    <div class="note-sheet-wrap" id="noteSheetWrap">
+      <article class="note-sheet" id="noteSheet" role="button" tabindex="0" aria-label="点击燃烧这张便签，随机看下一张" aria-live="polite">
+        <div class="note-tape" aria-hidden="true"></div>
+        <span class="note-burn-cue" aria-hidden="true">✦ 点纸点燃</span>
+        <p class="note-date" id="noteDate"></p>
+        <h3 class="note-title" id="noteTitle"></h3>
+        <div class="note-body" id="noteBody"></div>
+        <figure class="note-photo" id="notePhoto" hidden><img id="noteImg" alt=""></figure>
+        <div class="note-foot"><span class="note-tag" id="noteTag"></span><span class="note-no" id="noteNo"></span></div>
+      </article>
+      <canvas class="note-fire" id="noteFire" aria-hidden="true"></canvas>
+    </div>
+    <div class="notes-actions" data-in="0.22,0.42">
+      <button class="note-add-btn" id="noteAdd" type="button">留一张便签 +</button>
+      <button class="note-reset-btn" id="noteReset" type="button" hidden>重新叠一叠</button>
+    </div>
+    <p class="notes-hint" id="notesHint">点一下纸卡点燃 · 读过的不会再出现 · 下一张随机 · 便签只存在本机浏览器</p>
+  </div>
+  <div class="chapter-bottom">
+    <div class="chapter-title-block" data-in="0.06,0.26">
+      <h2 class="chapter-title" id="ch4-title">生活便签</h2>
+      <p class="chapter-sub">Notes in Ash</p>
+      <button class="plus-btn" type="button" data-detail="notes" aria-label="展开第四章说明">+</button>
+    </div>
+  </div>
+  <div class="detail-panel detail-notes" id="detail-notes" hidden>
+    <button class="detail-close" type="button" aria-label="关闭">×</button>
+    <p class="detail-eyebrow">04 / 生活便签</p>
+    <h3>一页烧尽，才是下一页</h3>
+    <p>每次进入只随机抽一张没读过的便签；轻点纸卡，火从纸边不规则地烧进来，焦边、紫橙火舌与余烬一起吞掉文字与图片。读过的一页在本次访问里不会再出现，也没有回头键。你也可以上传一张图片、写下一段话，夹进这一叠纸里；内容只保存在本机浏览器，不上传服务器。</p>
+  </div>
+</section>
+
+<!-- ============ 05 关于我 ============ -->
+<section class="chapter chapter-about" id="ch-5" data-num="05" aria-labelledby="ch5-title">
   <canvas class="about-sea" id="aboutSea" aria-hidden="true"></canvas>
   <svg class="about-figure" viewBox="0 0 1440 260" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
     <path d="M0 260 L0 228 Q240 208 480 232 Q720 210 960 230 Q1200 208 1440 228 L1440 260 Z" fill="#071317" opacity="0.9"/>
@@ -186,7 +226,7 @@
   </svg>
   <div class="about-content">
     <p class="about-eyebrow" data-in="0.02,0.16">AFTER THE CREDITS</p>
-    <h2 class="about-name" id="ch4-title" data-in="0.06,0.22">陈弈全</h2>
+    <h2 class="about-name" id="ch5-title" data-in="0.06,0.22">陈弈全</h2>
     <p class="about-name-en" data-in="0.10,0.26">CHEN YIQUAN</p>
     <p class="about-line" data-in="0.14,0.30">Go 后端 · 分布式系统 · Web API · AI 辅助工程 · 开源协作</p>
     <div class="about-grid" data-in="0.18,0.36">
@@ -216,13 +256,13 @@
     <div class="chapter-title-block" data-in="0.10,0.30">
       <h2 class="chapter-title">关于我</h2>
       <p class="chapter-sub">After the Credits</p>
-      <button class="plus-btn" type="button" data-detail="about" aria-label="展开第四章说明">+</button>
+      <button class="plus-btn" type="button" data-detail="about" aria-label="展开第五章说明">+</button>
     </div>
-    <div class="chapter-meta"><span class="chapter-hint">片尾</span><span class="chapter-counter"><b>04</b> <i class="rail"></i> 04</span></div>
+    <div class="chapter-meta"><span class="chapter-hint">片尾</span><span class="chapter-counter"><b>05</b> <i class="rail"></i> 05</span></div>
   </div>
   <div class="detail-panel detail-about" id="detail-about" hidden>
     <button class="detail-close" type="button" aria-label="关闭">×</button>
-    <p class="detail-eyebrow">04 / 关于我</p>
+    <p class="detail-eyebrow">05 / 关于我</p>
     <h3>陈弈全 / CHEN YIQUAN</h3>
     <p>西安邮电大学软件工程本科；Go 后端与分布式系统工程实践，CSDN 技术博主，开源协作。</p>
   </div>
@@ -278,6 +318,38 @@
   </div>
 </div>
 
+<!-- ============ 生活便签上传弹窗 ============ -->
+<div class="modal" id="noteModal" hidden role="dialog" aria-modal="true" aria-labelledby="noteModalTitle">
+  <div class="modal-backdrop" data-close="note"></div>
+  <div class="note-modal-box">
+    <div class="note-modal-head">
+      <h2 id="noteModalTitle">留一张便签</h2>
+      <button class="modal-close" type="button" data-close="note" aria-label="关闭">×</button>
+    </div>
+    <p class="note-modal-sub">选一张图、写一段话，夹进这叠纸里。便签只保存在当前浏览器，不会上传服务器。</p>
+    <form id="noteForm">
+      <label class="note-field">
+        <span>标题（可留空）</span>
+        <input id="noteInputTitle" type="text" maxlength="28" placeholder="给这一页起个名字">
+      </label>
+      <label class="note-field">
+        <span>一段话 <b id="noteCharCount">0 / 240</b></span>
+        <textarea id="noteInputBody" maxlength="240" rows="4" required placeholder="今天随手记下的、乱七八糟的、还没整理好的……"></textarea>
+      </label>
+      <label class="note-field note-file-field">
+        <span>配图（可选，自动压缩后存本机）</span>
+        <input id="noteInputFile" type="file" accept="image/*">
+        <span class="note-file-hint" id="noteFileHint">未选择图片</span>
+      </label>
+      <div class="note-modal-actions">
+        <button class="note-modal-cancel" type="button" data-close="note">先不写</button>
+        <button class="note-modal-submit" type="submit">夹进纸叠</button>
+      </div>
+      <p class="note-modal-error" id="noteError" role="alert" hidden></p>
+    </form>
+  </div>
+</div>
+
 <div class="rumble-overlay" id="rumbleOverlay" aria-hidden="true"></div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
@@ -290,43 +362,10 @@
     <button class="film-frame-btn" type="button" data-go="0" style="--chip:#B40B0A" aria-label="01 偶然之鲸，A Whale by Chance" aria-current="step"><span class="ff-num">01</span><span class="ff-zh">偶然之鲸</span><span class="ff-en">A Whale by Chance</span><i class="ff-chip" aria-hidden="true"></i></button>
     <button class="film-frame-btn" type="button" data-go="1" style="--chip:#1A1210" aria-label="02 放映室，In the Projection Room"><span class="ff-num">02</span><span class="ff-zh">放映室</span><span class="ff-en">In the Projection Room</span><i class="ff-chip" aria-hidden="true"></i></button>
     <button class="film-frame-btn" type="button" data-go="2" style="--chip:#E6E4DF" aria-label="03 馆藏编年，Chronicle in Plaster"><span class="ff-num">03</span><span class="ff-zh">馆藏编年</span><span class="ff-en">Chronicle in Plaster</span><i class="ff-chip" aria-hidden="true"></i></button>
-    <button class="film-frame-btn" type="button" data-go="3" style="--chip:#173841" aria-label="04 关于我，After the Credits"><span class="ff-num">04</span><span class="ff-zh">关于我</span><span class="ff-en">After the Credits</span><i class="ff-chip" aria-hidden="true"></i></button>
+    <button class="film-frame-btn" type="button" data-go="3" style="--chip:#E8DFD0" aria-label="04 生活便签，Notes in Ash"><span class="ff-num">04</span><span class="ff-zh">生活便签</span><span class="ff-en">Notes in Ash</span><i class="ff-chip" aria-hidden="true"></i></button>
+    <button class="film-frame-btn" type="button" data-go="4" style="--chip:#173841" aria-label="05 关于我，After the Credits"><span class="ff-num">05</span><span class="ff-zh">关于我</span><span class="ff-en">After the Credits</span><i class="ff-chip" aria-hidden="true"></i></button>
   </div>
 </nav>
-
-<!-- ============ 11 秒全屏电影入场 ============ -->
-<div class="intro-stage" id="introStage" hidden>
-  <canvas id="introCanvas" aria-hidden="true"></canvas>
-  <button class="intro-skip" id="introSkip" type="button">跳过</button>
-</div>
-
-<!-- ============ 引导小人：开场门 + 右下常驻 ============ -->
-<div class="guide-gate is-intro" id="guideGate" hidden role="dialog" aria-modal="true" aria-labelledby="guideGateLine">
-  <div class="guide-gate-inner">
-    <canvas class="guide-canvas guide-canvas-gate" id="guideGateCanvas" width="440" height="580" aria-hidden="true"></canvas>
-    <p class="guide-gate-line" id="guideGateLine"></p>
-    <div class="guide-gate-choices" hidden>
-      <button class="guide-gate-btn" id="guideTour" type="button">带我逛</button>
-      <span class="guide-gate-sep" aria-hidden="true"></span>
-      <button class="guide-gate-btn" id="guideSolo" type="button">我自己来</button>
-    </div>
-    <button class="guide-gate-skip" id="guideSkip" type="button">跳过</button>
-  </div>
-</div>
-<canvas class="guide-fly" id="guideFlyCanvas" aria-hidden="true"></canvas>
-
-<div class="guide-dock" id="guideDock" hidden>
-  <div class="guide-chat" id="guideChat" hidden aria-label="引导问答">
-    <button class="guide-chat-close" id="guideChatClose" type="button" aria-label="关闭问答">×</button>
-    <div class="guide-chips" id="guideChips"></div>
-    <p class="guide-chat-answer" id="guideChatAnswer" aria-live="polite"></p>
-    <button class="guide-chat-copy" id="guideChatCopy" type="button" hidden>复制邮箱</button>
-  </div>
-  <p class="guide-speech" id="guideSpeech" aria-live="polite"></p>
-  <button class="guide-avatar" id="guideAvatar" type="button" aria-label="召唤引导小人，点击提问" aria-expanded="false">
-    <canvas class="guide-canvas guide-canvas-dock" id="guideDockCanvas" width="180" height="210" aria-hidden="true"></canvas>
-  </button>
-</div>
 
 <!-- 屏幕阅读器与搜索引擎的等价文本镜像 -->
 <div class="sr-only" id="textMirror">
@@ -350,7 +389,9 @@
   <p>合计 28 stars（2026-12-30 GitHub API 复核），5 followers；向 4 个上游项目提交 7 个 PR，3 个已合并。</p>
   <h2>03 馆藏编年</h2>
   <p>2025.09 入学西安邮电大学软件工程本科；2025 go- TCP 聊天室；2025-2026 学年校级三等奖学金；2026.04 蓝桥杯省级一等奖；2026.09 数学建模省级二等奖；2026 CSDN 累计阅读量 5 万+、西安市作者周榜 TOP10；2026.10—2026.11 IM-Server 三层架构与 k6 13,688 RPS / P99 7ms；2026.12.30 10 个原创项目合计 28 stars；7 个上游 PR 中 3 个已合并。</p>
-  <h2>04 关于我</h2>
+  <h2>04 生活便签</h2>
+  <p>每次进入随机抽一张未读便签；轻点纸卡点燃，文字、图片与焦边一起消失，读过的本次不再出现，也没有返回。访客可以上传一张图片并写下一段话，内容只保存在本机浏览器。</p>
+  <h2>05 关于我</h2>
   <p>陈弈全 / CHEN YIQUAN，西安邮电大学软件工程本科（2025.09—2029.07）。GitHub：https://github.com/CYQ111999；邮箱：2028590195@qq.com。</p>
 </div>
 
@@ -360,8 +401,7 @@
 <script src="js/waves.js"></script>
 <script src="js/chapters.js"></script>
 <script src="js/ticket.js"></script>
-<script src="js/guide.js"></script>
-<script src="js/intro.js"></script>
+<script src="js/notes.js"></script>
 <script src="js/app.js"></script>
 </body>
 </html>
