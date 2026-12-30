@@ -1,0 +1,429 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#8E0202">
+<meta name="description" content="陈弈全（CYQ111999）的个人展馆：偶然之鲸。以电影感叙事呈现 Go 后端、分布式系统与开源协作的真实工程证据。">
+<title>偶然之鲸 · A Whale by Chance — 陈弈全</title>
+<link rel="icon" href="assets/whale.svg" type="image/svg+xml">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body data-chapter="1">
+<div id="worldBg" aria-hidden="true"></div>
+<a class="skip-link" href="#main">跳转到正文</a>
+
+<!-- 全局 SVG 纸张颗粒滤镜（石膏浮雕为离线烘焙静态纹理，零运行时开销） -->
+<svg class="svg-defs" aria-hidden="true" width="0" height="0" focusable="false">
+  <defs>
+    <filter id="paperNoise" x="0" y="0" width="100%" height="100%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.65" numOctaves="3" seed="11" result="noise"/>
+      <feColorMatrix in="noise" type="saturate" values="0"/>
+    </filter>
+  </defs>
+</svg>
+
+<!-- 顶部极简导航 -->
+<header class="top-nav" id="topNav">
+  <a class="brand" href="#ch-1" aria-label="陈弈全 · 返回第一章">
+    <svg class="brand-whale" viewBox="0 0 48 32" aria-hidden="true">
+      <path d="M4 17 C10 16 14 11 20 9 C29 6 39 7 44 12 C45 15 42 19 37 21 C29 24 21 22 15 19 C11 22 7 26 3 28 C5 23 7 20 9 18 C6 18 4 17 4 17 Z" fill="currentColor"/>
+      <path d="M23 20 C20 25 18 28 16 31 C21 29 25 25 27 21 Z" fill="currentColor"/>
+    </svg>
+    <span class="brand-name">陈弈全</span>
+    <span class="brand-sep">|</span>
+    <span class="brand-sub">个人展馆</span>
+  </a>
+  <nav class="nav-actions" aria-label="站点控制">
+    <button class="nav-icon" id="navSound" type="button" title="声音开关" aria-label="声音开关" aria-pressed="false">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4M8 7v10M12 4v16M16 8v8M20 11v2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+    </button>
+    <button class="nav-icon" id="navPause" type="button" title="暂停动画" aria-label="暂停动画" aria-pressed="false">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5v14M15 5v14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+    </button>
+    <button class="nav-icon" id="navFull" type="button" title="全屏" aria-label="全屏">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" stroke="currentColor" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </button>
+    <button class="nav-text nav-guide" id="navGuide" type="button" title="召唤 / 静音引导" aria-label="召唤引导小人" aria-pressed="false">召唤引导</button>
+    <button class="nav-text" id="navDirectory" type="button" title="章节目录" aria-label="打开章节目录" aria-expanded="false">馆藏 <span class="menu-bars" aria-hidden="true">≡</span></button>
+  </nav>
+</header>
+
+<!-- 目录抽屉 -->
+<div class="directory" id="directory" hidden>
+  <div class="directory-inner">
+    <p class="directory-eyebrow">CHAPTERS / 章节</p>
+    <ol id="directoryList"></ol>
+    <p class="directory-foot">⌘K / Ctrl+K 打开命令面板</p>
+  </div>
+</div>
+
+<main id="main">
+<div class="world-motes" id="worldMotes" aria-hidden="true"></div>
+<div class="world-track" id="worldTrack">
+
+<!-- ============ 01 偶然之鲸 ============ -->
+<section class="chapter chapter-hero" id="ch-1" data-num="01" aria-labelledby="ch1-title">
+  <div class="hero-sky" aria-hidden="true">
+    <div class="hero-bg" data-in="0.06,0.24"></div>
+    <div class="hero-light hero-clouds"></div>
+    <div class="hero-light hero-rays"></div>
+    <div class="hero-light hero-sunhalo"></div>
+    <canvas id="flockCanvas"></canvas>
+    <canvas id="waveCanvas"></canvas>
+    <svg class="hero-rock" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMax slice" data-in="0.12,0.30" data-out="0.80,1.00">
+      <path d="M0 900 L0 872 Q180 848 360 868 Q520 852 640 866 Q720 842 800 866 Q940 852 1100 870 Q1280 848 1440 870 L1440 900 Z" fill="#090202"/>
+      <path d="M652 900 Q686 812 704 762 Q720 752 736 762 Q754 812 788 900 Z" fill="#060101"/>
+      <g fill="#040101" transform="translate(720,758)">
+        <circle cx="0" cy="-72" r="8"/>
+        <path d="M-9 -62 Q0 -66 9 -62 L14 -24 Q12 -4 10 14 L5 14 L3 -2 L2 22 L-2 22 L-3 -2 L-5 14 L-10 14 Q-12 -4 -14 -24 Z"/>
+        <path d="M-8 -61 L-16 -44 L-12 -30 L-9 -40 Z M8 -61 L16 -44 L12 -30 L9 -40 Z"/>
+      </g>
+    </svg>
+    <div class="hero-edge-fade" aria-hidden="true"></div>
+  </div>
+  <div class="grain" aria-hidden="true"></div>
+
+  <div class="chapter-bottom">
+    <div class="chapter-title-block" data-in="0.00,0.18" data-out="0.80,1.00">
+      <h1 class="chapter-title" id="ch1-title">偶然之鲸</h1>
+      <p class="chapter-sub">A Whale by Chance</p>
+      <button class="plus-btn" type="button" data-detail="hero" aria-label="展开第一章叙事">+</button>
+    </div>
+    <div class="chapter-scroll" data-in="0.18,0.36" data-out="0.80,1.00">
+      <span>滚动进入</span>
+      <svg viewBox="0 0 16 28" aria-hidden="true"><path d="M8 2v22M3 19l5 5 5-5" stroke="currentColor" stroke-width="1.1" fill="none"/></svg>
+    </div>
+    <div class="chapter-meta" data-in="0.24,0.42" data-out="0.80,1.00">
+      <span class="chapter-hint">划过鸟群</span>
+      <span class="chapter-counter"><b>01</b> <i class="rail"></i> 06</span>
+    </div>
+  </div>
+  <p class="hero-narrative sr-only">由无数并发的消息与连接，汇聚成能够承受压力的系统。</p>
+  <div class="detail-panel" id="detail-hero" data-in="0.30,0.48" hidden>
+    <button class="detail-close" type="button" aria-label="关闭">×</button>
+    <p class="detail-eyebrow">01 / 偶然之鲸</p>
+    <h3>由无数并发的消息与连接，汇聚成能够承受压力的系统。</h3>
+    <p>千万只飞鸟聚成一头鲸，正如无数 goroutine 与消息流汇聚成一套分布式系统。</p>
+  </div>
+</section>
+
+<!-- ============ 02 那堂架构课 ============ -->
+<section class="chapter chapter-paper" id="ch-2" data-num="02" aria-labelledby="ch2-title">
+  <div class="paper-texture" aria-hidden="true"></div>
+  <div class="paper-intro" data-in="0.00,0.20" data-out="0.78,0.98">
+    <p>把一条消息从连接到落库的路径，</p>
+    <p>一笔笔描出来。</p>
+    <p class="paper-quote">「接入层 — 逻辑层 — 存储层」</p>
+  </div>
+  <div class="arch-stage" id="archStage" data-in="0.12,0.34" data-out="0.80,1.00">
+    <svg class="arch-sketch" id="archSketch" viewBox="0 0 1000 560" preserveAspectRatio="xMidYMid meet" aria-hidden="true"></svg>
+    <div class="arch-nodes" id="archNodes" data-in="0.20,0.42" data-out="0.80,1.00"></div>
+    <aside class="arch-detail" id="archDetail" aria-live="polite" data-in="0.28,0.50" data-out="0.82,1.00">
+      <p class="detail-eyebrow">点击线稿节点 · 查看实现细节</p>
+      <h3>IM-Server 的三层拓扑</h3>
+      <p>基于 OpenIM Server v3.8 二次开发；保留 Apache-2.0 归属。红色细线标出承载并发与可靠性的关键链路。</p>
+    </aside>
+  </div>
+  <div class="chapter-bottom">
+    <div class="chapter-title-block" data-in="0.06,0.26" data-out="0.82,1.00">
+      <h2 class="chapter-title" id="ch2-title">那堂架构课</h2>
+      <p class="chapter-sub">The Architecture Lesson</p>
+      <button class="plus-btn" type="button" data-detail="arch" aria-label="展开第二章说明">+</button>
+    </div>
+    <div class="chapter-scroll" data-in="0.36,0.56" data-out="0.82,1.00"><span>滚动进入</span><svg viewBox="0 0 16 28" aria-hidden="true"><path d="M8 2v22M3 19l5 5 5-5" stroke="currentColor" stroke-width="1.1" fill="none"/></svg></div>
+    <div class="chapter-meta" data-in="0.42,0.62" data-out="0.82,1.00"><span class="chapter-hint">点选节点</span><span class="chapter-counter"><b>02</b> <i class="rail"></i> 06</span></div>
+  </div>
+  <div class="detail-panel detail-paper" id="detail-arch" data-in="0.48,0.68" hidden>
+    <button class="detail-close" type="button" aria-label="关闭">×</button>
+    <p class="detail-eyebrow">02 / 那堂架构课</p>
+    <h3>WebSocket 网关 3000+ 连接 · Kafka 异步解耦 · 会话 seq 增量补拉 · 两级缓存</h3>
+    <p>k6 阶梯加压定位容量拐点：单机 13,688 RPS、P99 7ms、零错误。</p>
+  </div>
+</section>
+
+<!-- ============ 03 流星夜 ============ -->
+<section class="chapter chapter-night" id="ch-3" data-num="03" aria-labelledby="ch3-title">
+  <canvas class="night-sky" id="nightCanvas" aria-hidden="true"></canvas>
+  <svg class="night-orbits" id="nightOrbits" viewBox="0 0 1000 1000" preserveAspectRatio="xMidYMid meet" aria-hidden="true" data-in="0.12,0.42" data-out="0.80,1.00"></svg>
+  <div class="pr-nodes" id="prNodes" data-in="0.18,0.48" data-out="0.80,1.00"></div>
+  <div class="night-poem" id="nightPoem" aria-hidden="true" data-in="0.04,0.28" data-out="0.78,0.98"></div>
+  <aside class="pr-detail" id="prDetail" aria-live="polite" data-in="0.24,0.54" data-out="0.82,1.00">
+    <button class="detail-close" type="button" id="prDetailClose" aria-label="关闭">×</button>
+    <p class="detail-eyebrow">点击轨道节点 · 查看上游 PR</p>
+    <h3>七次掷向夜空，三次被接住。</h3>
+    <p>用 AI 辅助读代码、定位根因、设计测试与审阅补丁；提交前逐项人工复核。</p>
+  </aside>
+  <svg class="night-mountains" viewBox="0 0 1440 220" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+    <path d="M0 220 L0 165 Q120 130 230 160 Q350 120 470 158 Q580 132 690 168 Q810 128 930 156 Q1060 118 1180 158 Q1310 130 1440 165 L1440 220 Z" fill="#060D1A"/>
+    <path d="M0 220 L0 185 Q180 158 360 186 Q540 164 720 188 Q900 160 1080 184 Q1260 162 1440 186 L1440 220 Z" fill="#03070F"/>
+  </svg>
+  <div class="chapter-bottom">
+    <div class="chapter-title-block" data-in="0.22,0.52" data-out="0.82,1.00">
+      <h2 class="chapter-title" id="ch3-title">流星夜</h2>
+      <p class="chapter-sub">A Night of Meteors</p>
+      <button class="plus-btn" type="button" data-detail="pr" aria-label="展开第三章说明">+</button>
+    </div>
+    <div class="chapter-scroll"><span>滚动进入</span><svg viewBox="0 0 16 28" aria-hidden="true"><path d="M8 2v22M3 19l5 5 5-5" stroke="currentColor" stroke-width="1.1" fill="none"/></svg></div>
+    <div class="chapter-meta"><span class="chapter-hint">点选轨道</span><span class="chapter-counter"><b>03</b> <i class="rail"></i> 06</span></div>
+  </div>
+  <div class="detail-panel detail-night" id="detail-pr" hidden>
+    <button class="detail-close" type="button" aria-label="关闭">×</button>
+    <p class="detail-eyebrow">03 / 流星夜</p>
+    <h3>7 个上游 PR，3 个已合并</h3>
+    <ul class="detail-list" id="prListMirror"></ul>
+  </div>
+</section>
+
+<!-- ============ 04 放映室 ============ -->
+<section class="chapter chapter-film" id="ch-4" data-num="04" aria-labelledby="ch4-title">
+  <div class="film-glow" aria-hidden="true" data-in="0.00,0.20" data-out="0.78,0.98"></div>
+  <div class="film-stage" id="filmStage">
+    <div class="film-strip" id="filmStrip" data-in="0.12,0.34" data-out="0.80,1.00"></div>
+    <div class="film-controls" data-in="0.20,0.42" data-out="0.80,1.00">
+      <button class="film-arrow" id="filmPrev" type="button" aria-label="上一帧">←</button>
+      <span class="film-index" id="filmIndex">01 / 05</span>
+      <button class="film-arrow" id="filmNext" type="button" aria-label="下一帧">→</button>
+    </div>
+    <aside class="film-detail" id="filmDetail" aria-live="polite" data-in="0.28,0.50" data-out="0.82,1.00"></aside>
+  </div>
+  <div class="chapter-bottom">
+    <div class="chapter-title-block" data-in="0.06,0.26" data-out="0.82,1.00">
+      <h2 class="chapter-title" id="ch4-title">放映室</h2>
+      <p class="chapter-sub">In the Projection Room</p>
+      <button class="plus-btn" type="button" data-detail="film" aria-label="展开第四章说明">+</button>
+    </div>
+    <div class="chapter-scroll" data-in="0.36,0.56" data-out="0.82,1.00"><span>滚动进入</span><svg viewBox="0 0 16 28" aria-hidden="true"><path d="M8 2v22M3 19l5 5 5-5" stroke="currentColor" stroke-width="1.1" fill="none"/></svg></div>
+    <div class="chapter-meta" data-in="0.42,0.62" data-out="0.82,1.00"><span class="chapter-hint">切换胶片帧</span><span class="chapter-counter"><b>04</b> <i class="rail"></i> 06</span></div>
+  </div>
+  <div class="detail-panel detail-film" id="detail-film" data-in="0.48,0.68" hidden>
+    <button class="detail-close" type="button" aria-label="关闭">×</button>
+    <p class="detail-eyebrow">04 / 放映室</p>
+    <h3>5 个原创项目，合计 19 stars</h3>
+    <p>按 2026-12-14 复核：mooc-shuake-assistant 7 · gin-mall 4 · go- 3 · IM-Server 3 · bluebell 2。</p>
+  </div>
+</section>
+
+<!-- ============ 05 馆藏编年（仅本章的石膏浮雕墙 + 图片文字上下浮现时间轴） ============ -->
+<section class="chapter chapter-chronicle" id="ch-5" data-num="05" aria-labelledby="ch5-title">
+  <div class="relief-wall" id="reliefWall" aria-hidden="true">
+    <div class="relief-layer relief-light-c" id="reliefLightC"></div>
+    <div class="relief-layer relief-light-l" id="reliefLightL"></div>
+    <div class="relief-layer relief-light-r" id="reliefLightR"></div>
+    <div class="relief-layer relief-lift" id="reliefLift"></div>
+  </div>
+  <header class="chronicle-head" data-in="0.00,0.22">
+    <p class="chronicle-eyebrow">CHRONICLE · 馆藏编年</p>
+    <h2 class="chronicle-title" id="ch5-title">把日子压进石膏里</h2>
+    <p class="chronicle-sub">一面墙，九枚从石膏里浮起的图版与刻度。</p>
+  </header>
+  <div class="chronicle-timeline" data-in="0.00,0.18">
+    <ol class="chronicle-list" id="chronicleList"></ol>
+  </div>
+  <p class="chronicle-note" data-in="0.30,0.50">横向滑行逐条浮现 · 点击前往章节或原始仓库 · 替换 data.js 中 image 路径即可换图</p>
+  <div class="chapter-bottom">
+    <div class="chapter-title-block" data-in="0.06,0.28">
+      <h2 class="chapter-title">馆藏编年</h2>
+      <p class="chapter-sub">Chronicle in Plaster</p>
+      <button class="plus-btn" type="button" data-detail="chronicle" aria-label="展开第五章说明">+</button>
+    </div>
+    <div class="chapter-scroll"><span>滚动进入</span><svg viewBox="0 0 16 28" aria-hidden="true"><path d="M8 2v22M3 19l5 5 5-5" stroke="currentColor" stroke-width="1.1" fill="none"/></svg></div>
+  </div>
+  <div class="detail-panel detail-chronicle" id="detail-chronicle" hidden>
+    <button class="detail-close" type="button" aria-label="关闭">×</button>
+    <p class="detail-eyebrow">05 / 馆藏编年</p>
+    <h3>浅灰石膏上的定向光影</h3>
+    <p>浮雕图版由原创灰度高度场一次烘焙为静态石膏纹理，左上 315° 定向光与右下接触阴影构成体积；替换 data.js 中 image 路径即可换图。条目仅收录已核实的年份、奖项、项目与上游 PR。</p>
+  </div>
+</section>
+
+<!-- ============ 06 关于我 ============ -->
+<section class="chapter chapter-about" id="ch-6" data-num="06" aria-labelledby="ch6-title">
+  <canvas class="about-sea" id="aboutSea" aria-hidden="true"></canvas>
+  <svg class="about-figure" viewBox="0 0 1440 260" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+    <path d="M0 260 L0 228 Q240 208 480 232 Q720 210 960 230 Q1200 208 1440 228 L1440 260 Z" fill="#071317" opacity="0.9"/>
+    <g fill="#050E11" transform="translate(720,222)">
+      <circle cx="0" cy="-44" r="7"/>
+      <path d="M-7 -36 Q0 -39 7 -36 L11 -10 Q10 4 8 18 L4 18 L2 3 L2 28 L-2 28 L-2 3 L-4 18 L-8 18 Q-10 4 -11 -10 Z"/>
+    </g>
+  </svg>
+  <div class="about-content">
+    <p class="about-eyebrow" data-in="0.02,0.16">AFTER THE CREDITS</p>
+    <h2 class="about-name" id="ch6-title" data-in="0.06,0.22">陈弈全</h2>
+    <p class="about-name-en" data-in="0.10,0.26">CHEN YIQUAN</p>
+    <p class="about-line" data-in="0.14,0.30">Go 后端 · 分布式系统 · Web API · AI 辅助工程 · 开源协作</p>
+    <div class="about-grid" data-in="0.18,0.36">
+      <div class="about-card">
+        <h3>教育背景</h3>
+        <p>西安邮电大学 · 软件工程（本科）</p>
+        <p class="muted">2025.09 — 2029.07</p>
+      </div>
+      <div class="about-card">
+        <h3>奖项</h3>
+        <ul id="awardList"></ul>
+      </div>
+      <div class="about-card">
+        <h3>写作与开源</h3>
+        <p>CSDN 技术博主，累计阅读量 5 万+，多次位列西安市作者周榜 TOP10。</p>
+        <p class="muted">5 个原创项目 · 19 stars（2026-12-14 复核）· 5 followers · 7 个上游 PR（3 已合并）</p>
+      </div>
+    </div>
+    <div class="about-links" data-in="0.22,0.40">
+      <a class="about-btn" id="aboutGithub" href="https://github.com/CYQ111999" target="_blank" rel="noopener noreferrer">GitHub · CYQ111999 ↗</a>
+      <button class="about-btn" id="copyEmail" type="button" data-email="2028590195@qq.com">复制邮箱</button>
+      <button class="about-btn about-btn-ticket" id="openTicket" type="button">纪念票</button>
+    </div>
+    <p class="about-copy-status" id="copyStatus" aria-live="polite"></p>
+  </div>
+  <div class="chapter-bottom">
+    <div class="chapter-title-block" data-in="0.10,0.30">
+      <h2 class="chapter-title">关于我</h2>
+      <p class="chapter-sub">After the Credits</p>
+      <button class="plus-btn" type="button" data-detail="about" aria-label="展开第六章说明">+</button>
+    </div>
+    <div class="chapter-meta"><span class="chapter-hint">片尾</span><span class="chapter-counter"><b>06</b> <i class="rail"></i> 06</span></div>
+  </div>
+  <div class="detail-panel detail-about" id="detail-about" hidden>
+    <button class="detail-close" type="button" aria-label="关闭">×</button>
+    <p class="detail-eyebrow">06 / 关于我</p>
+    <h3>陈弈全 / CHEN YIQUAN</h3>
+    <p>西安邮电大学软件工程本科；Go 后端与分布式系统工程实践，CSDN 技术博主，开源协作。</p>
+  </div>
+</section>
+</div><!-- /worldTrack -->
+</main>
+
+<!-- ============ 纪念票弹窗 ============ -->
+<div class="modal" id="ticketModal" hidden role="dialog" aria-modal="true" aria-labelledby="ticketModalTitle">
+  <div class="modal-backdrop" data-close="ticket"></div>
+  <div class="ticket-modal-box">
+    <div class="ticket-head">
+      <h2 id="ticketModalTitle">纪念票 · 偶然之鲸</h2>
+      <button class="modal-close" type="button" data-close="ticket" aria-label="关闭纪念票">×</button>
+    </div>
+    <div class="ticket-stub">
+      <div class="ticket-vertical">
+        <div class="ticket-vertical-title">偶然之鲸</div>
+        <div class="ticket-vertical-en">A WHALE BY CHANCE</div>
+      </div>
+      <div class="ticket-center">
+        <div class="ticket-thumb-wrap">
+          <canvas id="ticketThumb" width="640" height="360" aria-label="偶然之鲸红色鸟群缩略画面"></canvas>
+          <div class="ticket-thumb-caption">千万只飞鸟聚成一头鲸</div>
+        </div>
+        <div class="ticket-caption">陈弈全 · 个人展馆</div>
+        <div class="ticket-subline">由无数并发的消息与连接，汇聚成能够承受压力的系统。</div>
+      </div>
+      <div class="ticket-side">
+        <div class="ticket-side-block"><span>馆藏编号</span><b>AC-2026-0130</b></div>
+        <div class="ticket-side-block"><span>日期</span><b>2026.12.30</b></div>
+        <div class="ticket-side-block"><span>馆藏</span><b>5 仓库 · 19 stars</b></div>
+        <div class="ticket-stamp">已入馆</div>
+        <div class="ticket-barcode" aria-hidden="true"></div>
+        <div class="ticket-code">AC-2026-0130 · CYQ111999</div>
+      </div>
+    </div>
+    <div class="ticket-actions">
+      <span class="ticket-note">票面数据均来自公开可核实信息 · 纯本地生成</span>
+      <button class="ticket-save" id="ticketSave" type="button">保存票根</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ 命令面板 ============ -->
+<div class="modal" id="cmdModal" hidden role="dialog" aria-modal="true" aria-labelledby="cmdTitle">
+  <div class="modal-backdrop" data-close="cmd"></div>
+  <div class="cmd-box">
+    <h2 class="sr-only" id="cmdTitle">命令面板</h2>
+    <input id="cmdInput" type="text" placeholder="跳转章节 / 复制邮箱 / 打开 GitHub / 输入 rumbling" autocomplete="off" spellcheck="false" aria-label="命令输入">
+    <ul class="cmd-list" id="cmdList"></ul>
+    <p class="cmd-foot">ESC 关闭 · ↑↓ 选择 · Enter 执行</p>
+  </div>
+</div>
+
+<div class="rumble-overlay" id="rumbleOverlay" aria-hidden="true"></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<!-- ============ 连续长卷场景刻度 ============ -->
+<nav class="filmbar" id="filmbar" aria-label="场景刻度，可横向拖动">
+  <div class="filmbar-rail" aria-hidden="true"><i class="filmbar-cursor"></i></div>
+  <div class="filmbar-marks" id="filmbarMarks">
+    <button type="button" data-go="0" aria-label="第 1 幕 偶然之鲸">01</button>
+    <button type="button" data-go="1" aria-label="第 2 幕 那堂架构课">02</button>
+    <button type="button" data-go="2" aria-label="第 3 幕 流星夜">03</button>
+    <button type="button" data-go="3" aria-label="第 4 幕 放映室">04</button>
+    <button type="button" data-go="4" aria-label="第 5 幕 馆藏编年">05</button>
+    <button type="button" data-go="5" aria-label="第 6 幕 关于我">06</button>
+  </div>
+</nav>
+
+<!-- ============ 11 秒全屏电影入场 ============ -->
+<div class="intro-stage" id="introStage" hidden>
+  <canvas id="introCanvas" aria-hidden="true"></canvas>
+  <button class="intro-skip" id="introSkip" type="button">跳过</button>
+</div>
+
+<!-- ============ 引导小人：开场门 + 右下常驻 ============ -->
+<div class="guide-gate is-intro" id="guideGate" hidden role="dialog" aria-modal="true" aria-labelledby="guideGateLine">
+  <div class="guide-gate-inner">
+    <canvas class="guide-canvas guide-canvas-gate" id="guideGateCanvas" width="440" height="580" aria-hidden="true"></canvas>
+    <p class="guide-gate-line" id="guideGateLine"></p>
+    <div class="guide-gate-choices" hidden>
+      <button class="guide-gate-btn" id="guideTour" type="button">带我逛</button>
+      <span class="guide-gate-sep" aria-hidden="true"></span>
+      <button class="guide-gate-btn" id="guideSolo" type="button">我自己来</button>
+    </div>
+    <button class="guide-gate-skip" id="guideSkip" type="button">跳过</button>
+  </div>
+</div>
+<canvas class="guide-fly" id="guideFlyCanvas" aria-hidden="true"></canvas>
+
+<div class="guide-dock" id="guideDock" hidden>
+  <div class="guide-chat" id="guideChat" hidden aria-label="引导问答">
+    <button class="guide-chat-close" id="guideChatClose" type="button" aria-label="关闭问答">×</button>
+    <div class="guide-chips" id="guideChips"></div>
+    <p class="guide-chat-answer" id="guideChatAnswer" aria-live="polite"></p>
+    <button class="guide-chat-copy" id="guideChatCopy" type="button" hidden>复制邮箱</button>
+  </div>
+  <p class="guide-speech" id="guideSpeech" aria-live="polite"></p>
+  <button class="guide-avatar" id="guideAvatar" type="button" aria-label="召唤引导小人，点击提问" aria-expanded="false">
+    <canvas class="guide-canvas guide-canvas-dock" id="guideDockCanvas" width="180" height="210" aria-hidden="true"></canvas>
+  </button>
+</div>
+
+<!-- 屏幕阅读器与搜索引擎的等价文本镜像 -->
+<div class="sr-only" id="textMirror">
+  <h1>偶然之鲸 · A Whale by Chance — 陈弈全个人展馆</h1>
+  <p>由无数并发的消息与连接，汇聚成能够承受压力的系统。</p>
+  <h2>01 偶然之鲸</h2>
+  <p>千万只飞鸟聚成一头鲸，正如无数 goroutine 与消息流汇聚成一套分布式系统。</p>
+  <h2>02 那堂架构课 · IM-Server 三层架构</h2>
+  <p>基于 OpenIM Server v3.8 二次开发，保留 Apache-2.0 归属。接入层 WebSocket 网关单实例 3000+ 并发连接、心跳保活、断线重连；逻辑层 gRPC、Kafka 异步消峰、落库与投递分离、推拉结合与会话单调递增 seq 增量补拉，群聊写扩散、大群降级读扩散；存储层 Redis + 本地缓存两级缓存、MongoDB、etcd、MinIO、Prometheus；k6 阶梯加压单机 13,688 RPS、P99 7ms、零错误。</p>
+  <h2>03 流星夜 · 7 个上游 PR</h2>
+  <p>已合并 3 个：haritel97/fillprompt #81、#82、#83（维护者 haritel97）。开放中 4 个：rook #19000、rook #19001、seaweedfs/seaweed-block #1065、OpsiMate #1498。使用 AI 辅助读代码、定位问题、设计测试与审阅补丁，提交前逐项人工复核。</p>
+  <h2>04 放映室 · 5 个原创项目</h2>
+  <ul>
+    <li>IM-Server（3 stars）：https://github.com/CYQ111999/IM-Server</li>
+    <li>gin-mall（4 stars）：https://github.com/CYQ111999/gin-mall</li>
+    <li>bluebell（2 stars）：https://github.com/CYQ111999/bluebell</li>
+    <li>mooc-shuake-assistant（7 stars）：https://github.com/CYQ111999/mooc-shuake-assistant</li>
+    <li>go-（3 stars）：https://github.com/CYQ111999/go-</li>
+  </ul>
+  <p>合计 19 stars（2026-12-14 复核），5 followers。</p>
+  <h2>05 馆藏编年</h2>
+  <p>2025.09 入学西安邮电大学软件工程本科；2025 go- TCP 聊天室；2025-2026 学年校级三等奖学金；2026.04 蓝桥杯省级一等奖；2026.09 数学建模省级二等奖；2026 CSDN 累计阅读量 5 万+、西安市作者周榜 TOP10；2026.10—2026.11 IM-Server 三层架构与 k6 13,688 RPS / P99 7ms；2026.12.14 5 个原创项目合计 19 stars；7 个上游 PR 中 3 个已合并。</p>
+  <h2>06 关于我</h2>
+  <p>陈弈全 / CHEN YIQUAN，西安邮电大学软件工程本科（2025.09—2029.07）。GitHub：https://github.com/CYQ111999；邮箱：2028590195@qq.com。</p>
+</div>
+
+<script src="data.js"></script>
+<script src="js/chronicle.js"></script>
+<script src="js/flock.js"></script>
+<script src="js/waves.js"></script>
+<script src="js/chapters.js"></script>
+<script src="js/ticket.js"></script>
+<script src="js/guide.js"></script>
+<script src="js/intro.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
